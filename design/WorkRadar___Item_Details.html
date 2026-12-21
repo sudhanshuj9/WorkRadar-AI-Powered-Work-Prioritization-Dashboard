@@ -1,0 +1,415 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WorkRadar — Item Details</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="2adeff853ebdc297===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#4338CA',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#EEF2FF',
+        'on-primary-container': '#3730A3',
+        'secondary': '#4B5563',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#F3F4F6',
+        'on-secondary-container': '#1F2937',
+        'surface': '#F9FAFB',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#F9FAFB',
+        'surface-container': '#F3F4F6',
+        'surface-container-high': '#E5E7EB',
+        'on-surface': '#111827',
+        'on-surface-variant': '#4B5563',
+        'muted': '#6B7280',
+        'outline': '#D1D5DB',
+        'outline-variant': '#E5E7EB',
+        'critical': '#B91C1C',
+        'on-critical': '#FFFFFF',
+        'critical-container': '#FEF2F2',
+        'on-critical-container': '#991B1B',
+        'high': '#B45309',
+        'on-high': '#FFFFFF',
+        'high-container': '#FFFBEB',
+        'on-high-container': '#92400E',
+        'normal': '#4B5563',
+        'on-normal': '#FFFFFF',
+        'normal-container': '#F3F4F6',
+        'on-normal-container': '#374151',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#F0FDF4',
+        'on-success-container': '#166534',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '32px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-screen flex relative">
+    <!-- Left Navigation Rail -->
+    <aside class="w-56 shrink-0 bg-surface-container-lowest border-r border-outline-variant min-h-screen flex flex-col justify-between p-gutter-md">
+      <div class="flex flex-col gap-gutter-lg">
+        <div class="flex items-center gap-gutter-sm px-2 py-1">
+          <div class="w-7 h-7 rounded bg-primary text-on-primary flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">radar</span>
+          </div>
+          <div class="flex flex-col">
+            <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">WorkRadar</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted">EduPulse Eng</span>
+          </div>
+        </div>
+
+        <nav aria-label="Primary" class="flex flex-col gap-1">
+          <a href="../dashboard/Dashboard.html" class="flex items-center justify-between px-2.5 py-2 rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface font-label transition-colors duration-state-change ease-state-change">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">dashboard</span>
+              <span data-design-text-token="label-lg" class="text-label-lg">Dashboard</span>
+            </span>
+          </a>
+          <a href="../priority-feed/PriorityFeed.html" aria-current="page" class="flex items-center justify-between px-2.5 py-2 rounded bg-primary-container text-on-primary-container font-label">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">format_list_numbered</span>
+              <span data-design-text-token="label-lg" class="text-label-lg">Priority Feed</span>
+            </span>
+            <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-primary-container text-on-primary-container font-label tabular-nums">
+              <span data-design-text-token="label-sm" class="text-label-sm">5</span>
+            </span>
+          </a>
+          <button type="button" class="flex items-center justify-between px-2.5 py-2 rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface font-label transition-colors duration-state-change ease-state-change w-full text-left">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">search</span>
+              <span data-design-text-token="label-lg" class="text-label-lg">Search</span>
+            </span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-muted">⌘K</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="flex flex-col gap-gutter-sm pt-gutter-md border-t border-outline-variant">
+        <div class="flex items-center gap-gutter-sm px-2">
+          <div class="w-7 h-7 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">ML</span>
+          </div>
+          <div class="flex flex-col min-w-0">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface truncate">Maya Lin</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted truncate">Eng Manager</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Underlying Priority Feed Context (Dimmed behind slide-over) -->
+    <div class="flex-1 flex flex-col min-w-0 relative">
+      <header class="bg-surface-container-lowest border-b border-outline-variant px-gutter-xl py-gutter-md flex items-center justify-between">
+        <div class="flex items-center gap-gutter-md">
+          <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Priority Feed</h1>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Ranked by AI impact score</span>
+        </div>
+        <div class="flex items-center gap-gutter-sm">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container border border-outline-variant text-on-surface-variant">
+            <span class="material-symbols-outlined text-[15px]" aria-hidden="true">schedule</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md tabular-nums">Tuesday 10:30 AM</span>
+          </span>
+        </div>
+      </header>
+
+      <main class="flex-1 p-gutter-xl opacity-50 pointer-events-none select-none" aria-hidden="true">
+        <div class="max-w-4xl flex flex-col gap-gutter-md">
+          <div class="bg-surface-container-lowest border border-outline-variant rounded-lg divide-y divide-outline-variant">
+            <div class="p-gutter-md flex items-center gap-gutter-md bg-primary-container">
+              <span class="font-title text-title-md text-on-critical-container tabular-nums">100</span>
+              <span class="font-title text-title-md text-on-surface">Live-class login bug · Ananya</span>
+            </div>
+            <div class="p-gutter-md flex items-center gap-gutter-md">
+              <span class="font-title text-title-md text-on-high-container tabular-nums">88</span>
+              <span class="font-title text-title-md text-on-surface">Slide deck upload timeout · Priya</span>
+            </div>
+            <div class="p-gutter-md flex items-center gap-gutter-md">
+              <span class="font-title text-title-md text-on-high-container tabular-nums">77</span>
+              <span class="font-title text-title-md text-on-surface">Certificate generator · Meera</span>
+            </div>
+            <div class="p-gutter-md flex items-center gap-gutter-md">
+              <span class="font-title text-title-md text-on-normal-container tabular-nums">44</span>
+              <span class="font-title text-title-md text-on-surface">Checkout retry · Dev</span>
+            </div>
+            <div class="p-gutter-md flex items-center gap-gutter-md">
+              <span class="font-title text-title-md text-on-normal-container tabular-nums">18</span>
+              <span class="font-title text-title-md text-on-surface">Leaderboard caching · Kabir</span>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <!-- Subtle Scrim + Right Slide-Over Panel -->
+      <div class="absolute inset-0 bg-on-surface/10 flex justify-end z-20">
+        <aside aria-label="Item Details" class="w-[580px] max-w-full bg-surface-container-lowest border-l border-outline-variant shadow-xl min-h-screen flex flex-col justify-between">
+          <!-- Slide-Over Header -->
+          <div class="p-gutter-lg border-b border-outline-variant flex items-start justify-between gap-gutter-md">
+            <div class="flex flex-col gap-1.5">
+              <div class="flex items-center gap-gutter-sm">
+                <span data-component-id="badge-critical" data-component-type="badge" data-component-variant="error" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-critical-container text-on-critical-container border border-outline-variant font-label">
+                  <span class="w-1.5 h-1.5 rounded-full bg-critical" aria-hidden="true"></span>
+                  <span data-design-text-token="label-sm" class="text-label-sm">Critical</span>
+                </span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-muted">EDU-1042 · PR #418</span>
+              </div>
+              <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Live-class login bug</h2>
+              <p data-design-text-token="body-sm" class="text-body-sm text-on-surface-variant">Owner: Ananya · Blocked waiting on Rohan (14h)</p>
+            </div>
+            <a href="../priority-feed/PriorityFeed.html" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" aria-label="Close details panel" class="inline-flex items-center justify-center w-8 h-8 rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+            </a>
+          </div>
+
+          <!-- Slide-Over Body -->
+          <div class="flex-1 p-gutter-lg flex flex-col gap-gutter-lg">
+
+            <!-- Score Breakdown: 100 with 4 labelled bars -->
+            <section aria-labelledby="score-heading" class="flex flex-col gap-gutter-sm">
+              <div class="flex items-baseline justify-between">
+                <h3 id="score-heading" data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Priority score</h3>
+                <span data-design-text-token="headline-md" class="font-headline text-headline-md text-critical tabular-nums">100 / 100</span>
+              </div>
+              <div class="grid grid-cols-2 gap-gutter-sm p-gutter-md rounded-lg bg-surface-container-low border border-outline-variant">
+                <div class="flex flex-col gap-1">
+                  <div class="flex items-center justify-between">
+                    <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Learner impact</span>
+                    <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface tabular-nums">35%</span>
+                  </div>
+                  <div class="h-1.5 rounded-full bg-surface-container-high overflow-hidden">
+                    <div class="h-full bg-critical rounded-full w-full"></div>
+                  </div>
+                </div>
+                <div class="flex flex-col gap-1">
+                  <div class="flex items-center justify-between">
+                    <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Blocker</span>
+                    <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface tabular-nums">25%</span>
+                  </div>
+                  <div class="h-1.5 rounded-full bg-surface-container-high overflow-hidden">
+                    <div class="h-full bg-primary rounded-full w-4/5"></div>
+                  </div>
+                </div>
+                <div class="flex flex-col gap-1">
+                  <div class="flex items-center justify-between">
+                    <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Deadline</span>
+                    <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface tabular-nums">20%</span>
+                  </div>
+                  <div class="h-1.5 rounded-full bg-surface-container-high overflow-hidden">
+                    <div class="h-full bg-high rounded-full w-3/4"></div>
+                  </div>
+                </div>
+                <div class="flex flex-col gap-1">
+                  <div class="flex items-center justify-between">
+                    <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Escalation</span>
+                    <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface tabular-nums">20%</span>
+                  </div>
+                  <div class="h-1.5 rounded-full bg-surface-container-high overflow-hidden">
+                    <div class="h-full bg-high rounded-full w-3/4"></div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- Evidence from Email, Slack, Jira, GitHub -->
+            <section aria-labelledby="evidence-heading" class="flex flex-col gap-gutter-sm">
+              <h3 id="evidence-heading" data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Evidence across sources</h3>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
+                <div class="p-gutter-sm rounded border border-outline-variant bg-surface-container-lowest flex flex-col gap-1">
+                  <div class="flex items-center gap-1.5 text-on-surface">
+                    <span class="material-symbols-outlined text-[15px] text-primary" aria-hidden="true">code</span>
+                    <span data-design-text-token="label-md" class="font-label text-label-md">GitHub · PR #418</span>
+                  </div>
+                  <p data-design-text-token="body-sm" class="text-body-sm text-on-surface-variant">SSO token expiry fails on Safari 18; patch awaiting Rohan&#39;s review.</p>
+                </div>
+                <div class="p-gutter-sm rounded border border-outline-variant bg-surface-container-lowest flex flex-col gap-1">
+                  <div class="flex items-center gap-1.5 text-on-surface">
+                    <span class="material-symbols-outlined text-[15px] text-primary" aria-hidden="true">forum</span>
+                    <span data-design-text-token="label-md" class="font-label text-label-md">Slack · #incidents</span>
+                  </div>
+                  <p data-design-text-token="body-sm" class="text-body-sm text-on-surface-variant">&#34;420 learners hitting 401 loop on 9:00 AM Live Biology.&#34;</p>
+                </div>
+                <div class="p-gutter-sm rounded border border-outline-variant bg-surface-container-lowest flex flex-col gap-1">
+                  <div class="flex items-center gap-1.5 text-on-surface">
+                    <span class="material-symbols-outlined text-[15px] text-primary" aria-hidden="true">assignment</span>
+                    <span data-design-text-token="label-md" class="font-label text-label-md">Jira · EDU-1042</span>
+                  </div>
+                  <p data-design-text-token="body-sm" class="text-body-sm text-on-surface-variant">P0 auth regression linked to yesterday&#39;s v2.4 deploy.</p>
+                </div>
+                <div class="p-gutter-sm rounded border border-outline-variant bg-surface-container-lowest flex flex-col gap-1">
+                  <div class="flex items-center gap-1.5 text-on-surface">
+                    <span class="material-symbols-outlined text-[15px] text-primary" aria-hidden="true">mail</span>
+                    <span data-design-text-token="label-md" class="font-label text-label-md">Email · Support</span>
+                  </div>
+                  <p data-design-text-token="body-sm" class="text-body-sm text-on-surface-variant">14 school admins escalated morning login failures.</p>
+                </div>
+              </div>
+            </section>
+
+            <!-- What AI is not sure about -->
+            <section aria-labelledby="uncertainty-heading" class="p-gutter-sm rounded-lg bg-high-container border border-outline-variant flex items-start gap-gutter-sm">
+              <span class="material-symbols-outlined text-[18px] text-high mt-0.5 shrink-0" aria-hidden="true">help</span>
+              <div class="flex flex-col gap-0.5">
+                <h3 id="uncertainty-heading" data-design-text-token="title-sm" class="font-title text-title-sm text-on-high-container">What AI is not sure about</h3>
+                <p data-design-text-token="body-sm" class="text-body-sm text-on-high-container">
+                  Unclear if Rohan&#39;s PR #418 patch covers iOS WebView sessions, or if rolling back SSO v2.4 is safer before the 11:00 AM cohort.
+                </p>
+              </div>
+            </section>
+
+            <!-- Decision Options -->
+            <section aria-labelledby="options-heading" class="flex flex-col gap-gutter-sm">
+              <h3 id="options-heading" data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Decision options</h3>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
+                <label class="p-gutter-sm rounded border border-primary bg-primary-container flex items-center gap-gutter-sm cursor-pointer">
+                  <input type="radio" name="decision" checked class="text-primary focus:ring-primary">
+                  <div class="flex flex-col">
+                    <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-primary-container">Rollback SSO v2.4</span>
+                    <span data-design-text-token="body-sm" class="text-body-sm text-on-primary-container">4m recovery; pauses telemetry.</span>
+                  </div>
+                </label>
+                <label class="p-gutter-sm rounded border border-outline-variant bg-surface-container-lowest flex items-center gap-gutter-sm cursor-pointer hover:border-outline">
+                  <input type="radio" name="decision" class="text-primary focus:ring-primary">
+                  <div class="flex flex-col">
+                    <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">Expedite PR #418</span>
+                    <span data-design-text-token="body-sm" class="text-body-sm text-on-surface-variant">Keeps telemetry; +45m ETA.</span>
+                  </div>
+                </label>
+              </div>
+            </section>
+
+            <!-- Editable Nudge with Direct / Collaborative Tone -->
+            <section aria-labelledby="nudge-heading" class="flex flex-col gap-gutter-sm">
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <h3 id="nudge-heading" data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Nudge to Rohan</h3>
+                <div role="tablist" aria-label="Nudge tone" class="inline-flex items-center gap-1 p-0.5 rounded bg-surface-container border border-outline-variant">
+                  <button role="tab" id="tone-direct" aria-selected="true" onclick="setNudgeTone(&#39;direct&#39;)" class="tone-btn px-2.5 py-1 rounded-sm bg-surface-container-lowest text-on-surface font-label shadow-sm">
+                    <span data-design-text-token="label-sm" class="text-label-sm">Direct</span>
+                  </button>
+                  <button role="tab" id="tone-collab" aria-selected="false" onclick="setNudgeTone(&#39;collab&#39;)" class="tone-btn px-2.5 py-1 rounded-sm text-on-surface-variant font-label hover:text-on-surface">
+                    <span data-design-text-token="label-sm" class="text-label-sm">Collaborative</span>
+                  </button>
+                </div>
+              </div>
+              <textarea id="nudge-text" rows="3" class="w-full rounded border border-outline-variant bg-surface-container-lowest text-body-sm text-on-surface p-gutter-sm focus:border-primary focus:ring-primary">Rohan — PR #418 has been blocking Ananya and 420 live learners for 14h. Can you review or confirm v2.4 rollback in the next 10 mins?</textarea>
+              <div class="flex items-center justify-between">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted">Sends via Slack DM to @rohan</span>
+                <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-primary text-on-primary font-label hover:opacity-95 transition-opacity duration-state-change ease-state-change">
+                  <span data-design-text-token="label-md" class="text-label-md">Approve and send</span>
+                </button>
+              </div>
+            </section>
+
+          </div>
+
+          <!-- Slide-Over Footer Actions -->
+          <footer class="p-gutter-md border-t border-outline-variant bg-surface-container-low flex items-center justify-between gap-gutter-sm">
+            <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-outline-variant bg-surface-container-lowest text-on-surface font-label hover:bg-surface-container transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">tune</span>
+              <span data-design-text-token="label-md" class="text-label-md">Override priority</span>
+            </button>
+            <div class="flex items-center gap-gutter-xs">
+              <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center px-3 py-1.5 rounded border border-outline-variant bg-surface-container-lowest text-on-surface font-label hover:bg-surface-container transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="label-md" class="text-label-md">Assign</span>
+              </button>
+              <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded border border-outline-variant bg-surface-container-lowest text-on-surface font-label hover:bg-surface-container transition-colors duration-state-change ease-state-change">
+                <span class="material-symbols-outlined text-[16px] text-success" aria-hidden="true">check_circle</span>
+                <span data-design-text-token="label-md" class="text-label-md">Mark Done</span>
+              </button>
+              <button data-component-id="button-tertiary" data-component-type="button" data-component-variant="tertiary" type="button" class="inline-flex items-center justify-center px-2.5 py-1.5 rounded text-on-surface-variant font-label hover:bg-surface-container hover:text-on-surface transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="label-md" class="text-label-md">Snooze</span>
+              </button>
+            </div>
+          </footer>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    var tones = {
+      direct: "Rohan — PR #418 has been blocking Ananya and 420 live learners for 14h. Can you review or confirm v2.4 rollback in the next 10 mins?",
+      collab: "Hey Rohan, Ananya's login fix in PR #418 is holding up 420 learners right now. Mind taking a quick look together so we can unblock before the 11:00 AM cohort?"
+    };
+    function setNudgeTone(tone) {
+      var btns = document.querySelectorAll('.tone-btn');
+      btns.forEach(function (b) {
+        var active = b.id === 'tone-' + tone;
+        b.setAttribute('aria-selected', active ? 'true' : 'false');
+        if (active) {
+          b.classList.add('bg-surface-container-lowest', 'text-on-surface', 'shadow-sm');
+          b.classList.remove('text-on-surface-variant');
+        } else {
+          b.classList.remove('bg-surface-container-lowest', 'text-on-surface', 'shadow-sm');
+          b.classList.add('text-on-surface-variant');
+        }
+      });
+      document.getElementById('nudge-text').value = tones[tone];
+    }
+  </script>
+
+
+</body></html>

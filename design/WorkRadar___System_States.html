@@ -1,0 +1,305 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WorkRadar — System States</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="2adeff853ebdc297===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#4338CA',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#EEF2FF',
+        'on-primary-container': '#3730A3',
+        'secondary': '#4B5563',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#F3F4F6',
+        'on-secondary-container': '#1F2937',
+        'surface': '#F9FAFB',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#F9FAFB',
+        'surface-container': '#F3F4F6',
+        'surface-container-high': '#E5E7EB',
+        'on-surface': '#111827',
+        'on-surface-variant': '#4B5563',
+        'muted': '#6B7280',
+        'outline': '#D1D5DB',
+        'outline-variant': '#E5E7EB',
+        'critical': '#B91C1C',
+        'on-critical': '#FFFFFF',
+        'critical-container': '#FEF2F2',
+        'on-critical-container': '#991B1B',
+        'high': '#B45309',
+        'on-high': '#FFFFFF',
+        'high-container': '#FFFBEB',
+        'on-high-container': '#92400E',
+        'normal': '#4B5563',
+        'on-normal': '#FFFFFF',
+        'normal-container': '#F3F4F6',
+        'on-normal-container': '#374151',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#F0FDF4',
+        'on-success-container': '#166534',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '32px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-screen flex">
+    <!-- Left Navigation Rail -->
+    <aside class="w-56 shrink-0 bg-surface-container-lowest border-r border-outline-variant min-h-screen flex flex-col justify-between p-gutter-md">
+      <div class="flex flex-col gap-gutter-lg">
+        <div class="flex items-center gap-gutter-sm px-2 py-1">
+          <div class="w-7 h-7 rounded bg-primary text-on-primary flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">radar</span>
+          </div>
+          <div class="flex flex-col">
+            <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">WorkRadar</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted">EduPulse Eng</span>
+          </div>
+        </div>
+
+        <nav aria-label="Primary" class="flex flex-col gap-1">
+          <a href="../dashboard/Dashboard.html" class="flex items-center justify-between px-2.5 py-2 rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface font-label transition-colors duration-state-change ease-state-change">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">dashboard</span>
+              <span data-design-text-token="label-lg" class="text-label-lg">Dashboard</span>
+            </span>
+          </a>
+          <a href="../priority-feed/PriorityFeed.html" class="flex items-center justify-between px-2.5 py-2 rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface font-label transition-colors duration-state-change ease-state-change">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">format_list_numbered</span>
+              <span data-design-text-token="label-lg" class="text-label-lg">Priority Feed</span>
+            </span>
+            <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-primary-container text-on-primary-container font-label tabular-nums">
+              <span data-design-text-token="label-sm" class="text-label-sm">5</span>
+            </span>
+          </a>
+          <a href="../search/Search.html" class="flex items-center justify-between px-2.5 py-2 rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface font-label transition-colors duration-state-change ease-state-change">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">search</span>
+              <span data-design-text-token="label-lg" class="text-label-lg">Search</span>
+            </span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-muted">⌘K</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="flex flex-col gap-gutter-sm pt-gutter-md border-t border-outline-variant">
+        <div class="flex items-center gap-gutter-sm px-2">
+          <div class="w-7 h-7 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">ML</span>
+          </div>
+          <div class="flex flex-col min-w-0">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface truncate">Maya Lin</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted truncate">Eng Manager</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <header class="bg-surface-container-lowest border-b border-outline-variant px-gutter-xl py-gutter-md flex items-center justify-between">
+        <div class="flex items-center gap-gutter-md">
+          <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">System States</h1>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Empty, no-results, and AI fallback states</span>
+        </div>
+        <div class="flex items-center gap-gutter-sm">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container border border-outline-variant text-on-surface-variant">
+            <span class="material-symbols-outlined text-[15px]" aria-hidden="true">schedule</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md tabular-nums">Tuesday 10:30 AM</span>
+          </span>
+        </div>
+      </header>
+
+      <main class="flex-1 p-gutter-xl">
+        <div class="max-w-5xl mx-auto flex flex-col gap-gutter-xl">
+
+          <!-- State (a): Search with no results -->
+          <section aria-labelledby="state-a-heading" class="flex flex-col gap-gutter-sm">
+            <div class="flex items-center justify-between">
+              <h2 id="state-a-heading" data-design-text-token="title-md" class="font-title text-title-md text-on-surface">(a) Search — No results</h2>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted">Active filters returned 0 matches</span>
+            </div>
+
+            <div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+              <div class="flex flex-wrap items-center justify-between gap-gutter-sm pb-gutter-md border-b border-outline-variant">
+                <div class="flex flex-wrap items-center gap-gutter-sm">
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-surface-container border border-outline-variant text-body-sm text-on-surface">
+                    <span class="material-symbols-outlined text-[15px] text-muted" aria-hidden="true">search</span>
+                    <span data-design-text-token="body-sm">&#34;certificate&#34;</span>
+                  </span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm px-2.5 py-1 rounded-full bg-primary-container text-on-primary-container">Source: GitHub</span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm px-2.5 py-1 rounded-full bg-primary-container text-on-primary-container">Owner: Kabir</span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm px-2.5 py-1 rounded-full bg-primary-container text-on-primary-container">Status: Critical</span>
+                </div>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted tabular-nums">0 results</span>
+              </div>
+
+              <div class="py-gutter-xl flex flex-col items-center justify-center text-center gap-gutter-sm">
+                <div class="w-10 h-10 rounded-full bg-surface-container flex items-center justify-center text-on-surface-variant">
+                  <span class="material-symbols-outlined text-[20px]" aria-hidden="true">search_off</span>
+                </div>
+                <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">No results for &#34;certificate&#34; with these filters</h3>
+                <p data-design-text-token="body-sm" class="text-body-sm text-on-surface-variant max-w-md">
+                  Try removing one or more filters to see matching work items, messages, and teammates.
+                </p>
+                <a href="../search/Search.html" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="mt-1 inline-flex items-center justify-center px-3 py-1.5 rounded border border-outline-variant bg-surface-container-lowest text-on-surface font-label hover:bg-surface-container transition-colors duration-state-change ease-state-change">
+                  <span data-design-text-token="label-md" class="text-label-md">Clear filters</span>
+                </a>
+              </div>
+            </div>
+          </section>
+
+          <!-- State (b): Empty Priority Feed -->
+          <section aria-labelledby="state-b-heading" class="flex flex-col gap-gutter-sm">
+            <div class="flex items-center justify-between">
+              <h2 id="state-b-heading" data-design-text-token="title-md" class="font-title text-title-md text-on-surface">(b) Priority Feed — Empty</h2>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted">All items resolved or snoozed</span>
+            </div>
+
+            <div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+              <div class="flex items-center gap-4 border-b border-outline-variant pb-2">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg text-primary border-b-2 border-primary pb-2 -mb-2.5 tabular-nums">All (0)</span>
+                <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface-variant tabular-nums">Critical (0)</span>
+                <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface-variant tabular-nums">Blocked (0)</span>
+                <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface-variant tabular-nums">Needs check-in (0)</span>
+              </div>
+
+              <div class="py-gutter-xl flex flex-col items-center justify-center text-center gap-gutter-sm">
+                <div class="w-10 h-10 rounded-full bg-success-container text-on-success-container flex items-center justify-center">
+                  <span class="material-symbols-outlined text-[20px]" aria-hidden="true">check_circle</span>
+                </div>
+                <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Nothing needs you right now</h3>
+                <p data-design-text-token="body-sm" class="text-body-sm text-on-surface-variant max-w-md">
+                  Your priority queue is clear as of Tuesday 10:30 AM. New blockers from GitHub, Slack, Jira, or Email will surface here automatically.
+                </p>
+              </div>
+            </div>
+          </section>
+
+          <!-- State (c): Dashboard Error Fallback (Rest of dashboard still works) -->
+          <section aria-labelledby="state-c-heading" class="flex flex-col gap-gutter-sm">
+            <div class="flex items-center justify-between">
+              <h2 id="state-c-heading" data-design-text-token="title-md" class="font-title text-title-md text-on-surface">(c) Dashboard — AI summary unavailable</h2>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted">Graceful degradation</span>
+            </div>
+
+            <div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+              <!-- Error / Fallback Banner -->
+              <div role="alert" class="flex items-center justify-between gap-gutter-md px-gutter-md py-gutter-sm rounded-lg bg-high-container border border-outline-variant">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="material-symbols-outlined text-[18px] text-high shrink-0" aria-hidden="true">warning</span>
+                  <span id="ai-error-msg" data-design-text-token="body-sm" class="text-body-sm text-on-high-container font-medium">
+                    AI summary unavailable. Showing a rule-based summary
+                  </span>
+                </div>
+                <button type="button" onclick="document.getElementById(&#39;ai-error-msg&#39;).textContent = &#39;Retrying AI summary generation...&#39;;" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="inline-flex items-center gap-1.5 px-3 py-1 rounded border border-outline-variant bg-surface-container-lowest text-on-surface font-label hover:bg-surface-container transition-colors duration-state-change ease-state-change shrink-0">
+                  <span class="material-symbols-outlined text-[15px]" aria-hidden="true">refresh</span>
+                  <span data-design-text-token="label-md" class="text-label-md">Retry</span>
+                </button>
+              </div>
+
+              <!-- Rule-based summary -->
+              <div class="p-gutter-md rounded bg-surface-container-low border border-outline-variant flex flex-col gap-1.5">
+                <div class="flex items-center justify-between">
+                  <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Rule-based summary</span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted">Sorted by SLA &amp; blocker age</span>
+                </div>
+                <p data-design-text-token="body-sm" class="text-body-sm text-on-surface-variant">• 1 Critical item (Score 100): Live-class login bug — Ananya waiting on Rohan (14h).</p>
+                <p data-design-text-token="body-sm" class="text-body-sm text-on-surface-variant">• 2 High items: Slide deck upload timeout (Priya, 2h) and Certificate generator (Meera).</p>
+              </div>
+
+              <!-- Rest of dashboard still works -->
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+                <div class="p-gutter-md rounded border border-outline-variant bg-surface-container-lowest flex items-center justify-between">
+                  <div class="flex flex-col gap-0.5">
+                    <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted">Needs your decision</span>
+                    <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Live-class login bug: Rollback vs. PR #418</span>
+                  </div>
+                  <a href="../item-details/ItemDetails.html" data-design-text-token="label-md" class="font-label text-label-md text-primary hover:underline shrink-0">Decide</a>
+                </div>
+
+                <div class="p-gutter-md rounded border border-outline-variant bg-surface-container-lowest flex items-center justify-between">
+                  <div class="flex flex-col gap-0.5">
+                    <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted">Who is blocked</span>
+                    <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Ananya (14h) · Priya (2h) · Meera</span>
+                  </div>
+                  <a href="../priority-feed/PriorityFeed.html" data-design-text-token="label-md" class="font-label text-label-md text-primary hover:underline shrink-0">Open feed</a>
+                </div>
+              </div>
+            </div>
+          </section>
+
+        </div>
+      </main>
+    </div>
+  </div>
+
+
+</body></html>

@@ -1,0 +1,557 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WorkRadar — Dashboard</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="2adeff853ebdc297===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#4338CA',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#EEF2FF',
+        'on-primary-container': '#3730A3',
+        'secondary': '#4B5563',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#F3F4F6',
+        'on-secondary-container': '#1F2937',
+        'surface': '#F9FAFB',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#F9FAFB',
+        'surface-container': '#F3F4F6',
+        'surface-container-high': '#E5E7EB',
+        'on-surface': '#111827',
+        'on-surface-variant': '#4B5563',
+        'muted': '#6B7280',
+        'outline': '#D1D5DB',
+        'outline-variant': '#E5E7EB',
+        'critical': '#B91C1C',
+        'on-critical': '#FFFFFF',
+        'critical-container': '#FEF2F2',
+        'on-critical-container': '#991B1B',
+        'high': '#B45309',
+        'on-high': '#FFFFFF',
+        'high-container': '#FFFBEB',
+        'on-high-container': '#92400E',
+        'normal': '#4B5563',
+        'on-normal': '#FFFFFF',
+        'normal-container': '#F3F4F6',
+        'on-normal-container': '#374151',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#F0FDF4',
+        'on-success-container': '#166534',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '32px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-screen flex">
+    <!-- Left Navigation Rail -->
+    <aside class="w-56 shrink-0 bg-surface-container-lowest border-r border-outline-variant min-h-screen flex flex-col justify-between p-gutter-md">
+      <div class="flex flex-col gap-gutter-lg">
+        <div class="flex items-center gap-gutter-sm px-2 py-1">
+          <div class="w-7 h-7 rounded bg-primary text-on-primary flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">radar</span>
+          </div>
+          <div class="flex flex-col">
+            <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">WorkRadar</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted">EduPulse Eng</span>
+          </div>
+        </div>
+
+        <nav aria-label="Primary" class="flex flex-col gap-1">
+          <a href="../dashboard/Dashboard.html" aria-current="page" class="flex items-center justify-between px-2.5 py-2 rounded bg-primary-container text-on-primary-container font-label">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">dashboard</span>
+              <span data-design-text-token="label-lg" class="text-label-lg">Dashboard</span>
+            </span>
+          </a>
+          <a href="../priority-feed/PriorityFeed.html" class="flex items-center justify-between px-2.5 py-2 rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface font-label transition-colors duration-state-change ease-state-change">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">format_list_numbered</span>
+              <span data-design-text-token="label-lg" class="text-label-lg">Priority Feed</span>
+            </span>
+            <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-primary-container text-on-primary-container font-label tabular-nums">
+              <span data-design-text-token="label-sm" class="text-label-sm">5</span>
+            </span>
+          </a>
+          <button type="button" onclick="document.getElementById(&#39;search-toast&#39;).hidden = false;" class="flex items-center justify-between px-2.5 py-2 rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface font-label transition-colors duration-state-change ease-state-change w-full text-left">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">search</span>
+              <span data-design-text-token="label-lg" class="text-label-lg">Search</span>
+            </span>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-muted">⌘K</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="flex flex-col gap-gutter-sm pt-gutter-md border-t border-outline-variant">
+        <div class="flex items-center gap-gutter-sm px-2">
+          <div class="w-7 h-7 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">ML</span>
+          </div>
+          <div class="flex flex-col min-w-0">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface truncate">Maya Lin</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted truncate">Eng Manager</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <header class="bg-surface-container-lowest border-b border-outline-variant px-gutter-xl py-gutter-md flex items-center justify-between">
+        <div class="flex items-center gap-gutter-md">
+          <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Dashboard</h1>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-muted">EduPulse · Core Learning Platform</span>
+        </div>
+        <div class="flex items-center gap-gutter-sm">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container border border-outline-variant text-on-surface-variant">
+            <span class="material-symbols-outlined text-[15px]" aria-hidden="true">schedule</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md tabular-nums">Tuesday 10:30 AM</span>
+          </span>
+        </div>
+      </header>
+
+      <main class="flex-1 p-gutter-xl">
+        <div class="max-w-6xl mx-auto flex flex-col gap-gutter-lg">
+
+          <!-- Subtle Search Feedback Toast -->
+          <div id="search-toast" hidden class="flex items-center justify-between px-gutter-md py-gutter-sm rounded-lg bg-surface-container-lowest border border-outline-variant">
+            <span data-design-text-token="body-sm" class="text-body-sm text-on-surface-variant">Quick search indexes PRs, Slack threads, Jira tickets, and team members.</span>
+            <button type="button" onclick="this.parentElement.hidden = true;" class="text-label-md font-label text-primary">Dismiss</button>
+          </div>
+
+          <!-- 1. AI Daily Brief -->
+          <section aria-labelledby="brief-heading">
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface-container-lowest border border-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+              <header class="flex items-center justify-between gap-gutter-md">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">auto_awesome</span>
+                  <h2 id="brief-heading" data-design-text-token="title-md" class="font-title text-title-md text-on-surface">AI daily brief</h2>
+                </div>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted">Generated by AI, check sources</span>
+              </header>
+
+              <div class="flex flex-col gap-1.5 max-w-4xl">
+                <p data-design-text-token="body-md" class="text-body-md text-on-surface">
+                  1. Live-class login failures are blocking 420 morning learners; Ananya has been waiting 14h on Rohan&#39;s SSO review in PR #418.
+                </p>
+                <p data-design-text-token="body-md" class="text-body-md text-on-surface">
+                  2. Slide deck upload timeouts hit 18 instructors during 9:00 AM classes; Priya is waiting 2h on your memory vs. chunking decision.
+                </p>
+                <p data-design-text-token="body-md" class="text-body-md text-on-surface">
+                  3. Certificate generator batch jobs slowed ahead of Friday&#39;s cohort graduation; Meera has not checked in since yesterday.
+                </p>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-gutter-sm pt-gutter-xs">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted">Sources:</span>
+                <a href="../item-details/ItemDetails.html" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary-container text-on-primary-container border border-outline-variant hover:border-primary transition-colors duration-state-change ease-state-change">
+                  <span class="material-symbols-outlined text-[14px]" aria-hidden="true">code</span>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm">PR #418</span>
+                </a>
+                <a href="../item-details/ItemDetails.html" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container text-on-surface border border-outline-variant hover:border-outline transition-colors duration-state-change ease-state-change">
+                  <span class="material-symbols-outlined text-[14px]" aria-hidden="true">forum</span>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm">Slack #incidents</span>
+                </a>
+                <a href="../item-details/ItemDetails.html" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-container text-on-surface border border-outline-variant hover:border-outline transition-colors duration-state-change ease-state-change">
+                  <span class="material-symbols-outlined text-[14px]" aria-hidden="true">mail</span>
+                  <span data-design-text-token="mono-sm" class="font-mono text-mono-sm">Email</span>
+                </a>
+              </div>
+            </article>
+          </section>
+
+          <!-- 2. Needs Your Decision -->
+          <section aria-labelledby="decision-heading" class="flex flex-col gap-gutter-sm">
+            <div class="flex items-center justify-between">
+              <h2 id="decision-heading" data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Needs your decision</h2>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-muted tabular-nums">2 pending</span>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-md items-stretch">
+              <!-- Decision Card 1 -->
+              <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="h-full bg-surface-container-lowest border border-outline-variant rounded-lg p-gutter-lg flex flex-col justify-between gap-gutter-md">
+                <div class="flex flex-col gap-gutter-sm">
+                  <header class="flex items-center justify-between gap-gutter-sm">
+                    <span data-component-id="badge-critical" data-component-type="badge" data-component-variant="error" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-critical-container text-on-critical-container border border-outline-variant font-label">
+                      <span class="w-1.5 h-1.5 rounded-full bg-critical" aria-hidden="true"></span>
+                      <span data-design-text-token="label-sm" class="text-label-sm">Critical</span>
+                    </span>
+                    <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted tabular-nums">Score 100 · Ananya</span>
+                  </header>
+                  <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Live-class login bug: Rollback vs. forward patch</h3>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm pt-1">
+                    <div class="p-gutter-sm rounded bg-surface-container-low border border-outline-variant flex flex-col gap-1">
+                      <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Option A: Rollback SSO v2.4</span>
+                      <span data-design-text-token="body-sm" class="text-body-sm text-on-surface-variant">Restores 100% login in 4m; pauses new cohort analytics.</span>
+                    </div>
+                    <div class="p-gutter-sm rounded bg-surface-container-low border border-outline-variant flex flex-col gap-1">
+                      <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Option B: Ship PR #418</span>
+                      <span data-design-text-token="body-sm" class="text-body-sm text-on-surface-variant">Keeps telemetry intact; waits on Rohan (+45m risk).</span>
+                    </div>
+                  </div>
+                </div>
+                <footer class="flex items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-outline-variant">
+                  <div class="flex items-center gap-gutter-sm">
+                    <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center px-3 py-1.5 rounded bg-primary text-on-primary font-label hover:opacity-95 transition-opacity duration-state-change ease-state-change">
+                      <span data-design-text-token="label-md" class="text-label-md">Approve Rollback</span>
+                    </button>
+                    <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center px-3 py-1.5 rounded border border-outline-variant bg-surface-container-lowest text-on-surface font-label hover:bg-surface-container transition-colors duration-state-change ease-state-change">
+                      <span data-design-text-token="label-md" class="text-label-md">Expedite PR #418</span>
+                    </button>
+                  </div>
+                  <a href="../item-details/ItemDetails.html" data-design-text-token="label-md" class="font-label text-label-md text-primary hover:underline">Inspect</a>
+                </footer>
+              </article>
+
+              <!-- Decision Card 2 -->
+              <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="h-full bg-surface-container-lowest border border-outline-variant rounded-lg p-gutter-lg flex flex-col justify-between gap-gutter-md">
+                <div class="flex flex-col gap-gutter-sm">
+                  <header class="flex items-center justify-between gap-gutter-sm">
+                    <span data-component-id="badge-high" data-component-type="badge" data-component-variant="warning" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-high-container text-on-high-container border border-outline-variant font-label">
+                      <span class="w-1.5 h-1.5 rounded-full bg-high" aria-hidden="true"></span>
+                      <span data-design-text-token="label-sm" class="text-label-sm">High</span>
+                    </span>
+                    <span data-design-text-token="label-sm" class="font-label text-label-sm text-muted tabular-nums">Score 88 · Priya</span>
+                  </header>
+                  <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Slide deck upload timeout: Memory vs. chunking</h3>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm pt-1">
+                    <div class="p-gutter-sm rounded bg-surface-container-low border border-outline-variant flex flex-col gap-1">
+                      <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Option A: Bump Lambda RAM</span>
+                      <span data-design-text-token="body-sm" class="text-body-sm text-on-surface-variant">Zero code change, +$180/mo; fixes 90% of decks.</span>
+                    </div>
+                    <div class="p-gutter-sm rounded bg-surface-container-low border border-outline-variant flex flex-col gap-1">
+                      <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Option B: S3 chunked upload</span>
+                      <span data-design-text-token="body-sm" class="text-body-sm text-on-surface-variant">Permanent fix; delays Priya&#39;s release by 1 day.</span>
+                    </div>
+                  </div>
+                </div>
+                <footer class="flex items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-outline-variant">
+                  <div class="flex items-center gap-gutter-sm">
+                    <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center px-3 py-1.5 rounded bg-primary text-on-primary font-label hover:opacity-95 transition-opacity duration-state-change ease-state-change">
+                      <span data-design-text-token="label-md" class="text-label-md">Approve RAM Bump</span>
+                    </button>
+                    <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center px-3 py-1.5 rounded border border-outline-variant bg-surface-container-lowest text-on-surface font-label hover:bg-surface-container transition-colors duration-state-change ease-state-change">
+                      <span data-design-text-token="label-md" class="text-label-md">Build Chunking</span>
+                    </button>
+                  </div>
+                  <a href="../priority-feed/PriorityFeed.html" data-design-text-token="label-md" class="font-label text-label-md text-primary hover:underline">View feed</a>
+                </footer>
+              </article>
+            </div>
+          </section>
+
+          <!-- 3. Top Work Today (Top 3) + Who Is Blocked -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch">
+            <!-- Top Work Today -->
+            <section aria-labelledby="top-work-heading" class="lg:col-span-7 bg-surface-container-lowest border border-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+              <div class="flex items-center justify-between">
+                <h2 id="top-work-heading" data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Top work today</h2>
+                <a href="../priority-feed/PriorityFeed.html" data-design-text-token="label-md" class="font-label text-label-md text-primary hover:underline">All 5 items</a>
+              </div>
+              <div class="flex flex-col divide-y divide-outline-variant">
+                <a href="../item-details/ItemDetails.html" class="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-gutter-md hover:bg-surface-container-low rounded px-2 -mx-2 transition-colors duration-state-change ease-state-change">
+                  <div class="flex items-center gap-gutter-md min-w-0">
+                    <span data-design-text-token="title-md" class="font-title text-title-md text-critical tabular-nums w-8 shrink-0">100</span>
+                    <div class="flex flex-col min-w-0">
+                      <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Live-class login bug</span>
+                      <span data-design-text-token="body-sm" class="text-body-sm text-on-surface-variant">Ananya · 420 learners locked out</span>
+                    </div>
+                  </div>
+                  <span data-component-id="badge-critical" data-component-type="badge" data-component-variant="error" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-critical-container text-on-critical-container border border-outline-variant font-label shrink-0">
+                    <span class="w-1.5 h-1.5 rounded-full bg-critical" aria-hidden="true"></span>
+                    <span data-design-text-token="label-sm" class="text-label-sm">Critical</span>
+                  </span>
+                </a>
+
+                <a href="../priority-feed/PriorityFeed.html" class="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-gutter-md hover:bg-surface-container-low rounded px-2 -mx-2 transition-colors duration-state-change ease-state-change">
+                  <div class="flex items-center gap-gutter-md min-w-0">
+                    <span data-design-text-token="title-md" class="font-title text-title-md text-high tabular-nums w-8 shrink-0">88</span>
+                    <div class="flex flex-col min-w-0">
+                      <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Slide deck upload timeout</span>
+                      <span data-design-text-token="body-sm" class="text-body-sm text-on-surface-variant">Priya · 18 instructors affected</span>
+                    </div>
+                  </div>
+                  <span data-component-id="badge-high" data-component-type="badge" data-component-variant="warning" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-high-container text-on-high-container border border-outline-variant font-label shrink-0">
+                    <span class="w-1.5 h-1.5 rounded-full bg-high" aria-hidden="true"></span>
+                    <span data-design-text-token="label-sm" class="text-label-sm">High</span>
+                  </span>
+                </a>
+
+                <a href="../priority-feed/PriorityFeed.html" class="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-gutter-md hover:bg-surface-container-low rounded px-2 -mx-2 transition-colors duration-state-change ease-state-change">
+                  <div class="flex items-center gap-gutter-md min-w-0">
+                    <span data-design-text-token="title-md" class="font-title text-title-md text-high tabular-nums w-8 shrink-0">77</span>
+                    <div class="flex flex-col min-w-0">
+                      <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Certificate generator</span>
+                      <span data-design-text-token="body-sm" class="text-body-sm text-on-surface-variant">Meera · Friday cohort deadline</span>
+                    </div>
+                  </div>
+                  <span data-component-id="badge-high" data-component-type="badge" data-component-variant="warning" role="status" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-high-container text-on-high-container border border-outline-variant font-label shrink-0">
+                    <span class="w-1.5 h-1.5 rounded-full bg-high" aria-hidden="true"></span>
+                    <span data-design-text-token="label-sm" class="text-label-sm">High</span>
+                  </span>
+                </a>
+              </div>
+            </section>
+
+            <!-- Who Is Blocked -->
+            <section aria-labelledby="blocked-heading" class="lg:col-span-5 bg-surface-container-lowest border border-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+              <div class="flex items-center justify-between">
+                <h2 id="blocked-heading" data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Who is blocked</h2>
+                <span data-design-text-token="label-md" class="font-label text-label-md text-muted tabular-nums">3 teammates</span>
+              </div>
+              <div class="flex flex-col divide-y divide-outline-variant">
+                <div class="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-gutter-sm">
+                  <div class="flex items-center gap-gutter-sm">
+                    <div class="w-8 h-8 rounded-full bg-critical-container text-on-critical-container flex items-center justify-center shrink-0 font-label text-label-md">AN</div>
+                    <div class="flex flex-col">
+                      <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Ananya</span>
+                      <span data-design-text-token="body-sm" class="text-body-sm text-on-surface-variant tabular-nums">Waiting on Rohan · 14h</span>
+                    </div>
+                  </div>
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-critical-container text-on-critical-container border border-outline-variant font-label">
+                    <span class="w-1.5 h-1.5 rounded-full bg-critical" aria-hidden="true"></span>
+                    <span data-design-text-token="label-sm" class="text-label-sm">Critical</span>
+                  </span>
+                </div>
+
+                <div class="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-gutter-sm">
+                  <div class="flex items-center gap-gutter-sm">
+                    <div class="w-8 h-8 rounded-full bg-high-container text-on-high-container flex items-center justify-center shrink-0 font-label text-label-md">PR</div>
+                    <div class="flex flex-col">
+                      <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Priya</span>
+                      <span data-design-text-token="body-sm" class="text-body-sm text-on-surface-variant tabular-nums">Waiting on your decision · 2h</span>
+                    </div>
+                  </div>
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-high-container text-on-high-container border border-outline-variant font-label">
+                    <span class="w-1.5 h-1.5 rounded-full bg-high" aria-hidden="true"></span>
+                    <span data-design-text-token="label-sm" class="text-label-sm">High</span>
+                  </span>
+                </div>
+
+                <div class="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-gutter-sm">
+                  <div class="flex items-center gap-gutter-sm">
+                    <div class="w-8 h-8 rounded-full bg-normal-container text-on-normal-container flex items-center justify-center shrink-0 font-label text-label-md">ME</div>
+                    <div class="flex flex-col">
+                      <span data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Meera</span>
+                      <span data-design-text-token="body-sm" class="text-body-sm text-on-surface-variant">No commit or Slack update</span>
+                    </div>
+                  </div>
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-normal-container text-on-normal-container border border-outline-variant font-label">
+                    <span class="w-1.5 h-1.5 rounded-full bg-normal" aria-hidden="true"></span>
+                    <span data-design-text-token="label-sm" class="text-label-sm">Needs check-in</span>
+                  </span>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <!-- 4. Team Avatar Strip with Status Labels -->
+          <section aria-labelledby="team-heading" class="bg-surface-container-lowest border border-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between">
+              <h2 id="team-heading" data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Team status</h2>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-muted tabular-nums">6 engineers</span>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-gutter-md">
+              <div class="flex items-center gap-gutter-sm p-2 rounded bg-surface-container-low border border-outline-variant">
+                <div class="w-8 h-8 rounded-full bg-critical-container text-on-critical-container flex items-center justify-center shrink-0 font-label text-label-md">AN</div>
+                <div class="flex flex-col min-w-0">
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Ananya</span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-critical">Blocked 14h</span>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-gutter-sm p-2 rounded bg-surface-container-low border border-outline-variant">
+                <div class="w-8 h-8 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center shrink-0 font-label text-label-md">RO</div>
+                <div class="flex flex-col min-w-0">
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Rohan</span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Reviewing PR</span>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-gutter-sm p-2 rounded bg-surface-container-low border border-outline-variant">
+                <div class="w-8 h-8 rounded-full bg-high-container text-on-high-container flex items-center justify-center shrink-0 font-label text-label-md">PR</div>
+                <div class="flex flex-col min-w-0">
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Priya</span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-high">Needs decision</span>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-gutter-sm p-2 rounded bg-surface-container-low border border-outline-variant">
+                <div class="w-8 h-8 rounded-full bg-normal-container text-on-normal-container flex items-center justify-center shrink-0 font-label text-label-md">ME</div>
+                <div class="flex flex-col min-w-0">
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Meera</span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Needs check-in</span>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-gutter-sm p-2 rounded bg-surface-container-low border border-outline-variant">
+                <div class="w-8 h-8 rounded-full bg-success-container text-on-success-container flex items-center justify-center shrink-0 font-label text-label-md">DE</div>
+                <div class="flex flex-col min-w-0">
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Dev</span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-success">On track</span>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-gutter-sm p-2 rounded bg-surface-container-low border border-outline-variant">
+                <div class="w-8 h-8 rounded-full bg-success-container text-on-success-container flex items-center justify-center shrink-0 font-label text-label-md">KA</div>
+                <div class="flex flex-col min-w-0">
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Kabir</span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-success">On track</span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 5. Since Yesterday (Tabs: Shipped, Decisions, Slipped) -->
+          <section aria-labelledby="since-yesterday-heading" class="bg-surface-container-lowest border border-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+            <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+              <h2 id="since-yesterday-heading" data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Since yesterday</h2>
+              <div data-component-id="tabs-horizontal" data-component-type="tabs" data-component-variant="horizontal">
+                <div role="tablist" aria-label="Since yesterday" class="inline-flex items-center gap-1 p-1 rounded bg-surface-container border border-outline-variant">
+                  <button role="tab" id="tab-shipped" aria-selected="true" aria-controls="panel-shipped" tabindex="0" onclick="switchSinceTab(&#39;shipped&#39;)" class="since-tab px-3 py-1 rounded-sm bg-surface-container-lowest text-on-surface font-label shadow-sm transition-colors duration-state-change ease-state-change">
+                    <span data-design-text-token="label-md" class="text-label-md">Shipped</span>
+                  </button>
+                  <button role="tab" id="tab-decisions" aria-selected="false" aria-controls="panel-decisions" tabindex="-1" onclick="switchSinceTab(&#39;decisions&#39;)" class="since-tab px-3 py-1 rounded-sm text-on-surface-variant font-label hover:text-on-surface transition-colors duration-state-change ease-state-change">
+                    <span data-design-text-token="label-md" class="text-label-md">Decisions</span>
+                  </button>
+                  <button role="tab" id="tab-slipped" aria-selected="false" aria-controls="panel-slipped" tabindex="-1" onclick="switchSinceTab(&#39;slipped&#39;)" class="since-tab px-3 py-1 rounded-sm text-on-surface-variant font-label hover:text-on-surface transition-colors duration-state-change ease-state-change">
+                    <span data-design-text-token="label-md" class="text-label-md">Slipped</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div role="tabpanel" id="panel-shipped" aria-labelledby="tab-shipped" class="since-panel flex flex-col divide-y divide-outline-variant">
+              <div class="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-gutter-md">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="material-symbols-outlined text-[16px] text-success" aria-hidden="true">check_circle</span>
+                  <span data-design-text-token="body-md" class="text-body-md text-on-surface">Quiz timer sync fix deployed to live classrooms</span>
+                </div>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-muted">PR #412 · Dev</span>
+              </div>
+              <div class="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-gutter-md">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="material-symbols-outlined text-[16px] text-success" aria-hidden="true">check_circle</span>
+                  <span data-design-text-token="body-md" class="text-body-md text-on-surface">Cohort leaderboard Redis TTL updated to 30s</span>
+                </div>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-muted">PR #415 · Kabir</span>
+              </div>
+            </div>
+
+            <div role="tabpanel" id="panel-decisions" aria-labelledby="tab-decisions" hidden class="since-panel flex flex-col divide-y divide-outline-variant">
+              <div class="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-gutter-md">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">gavel</span>
+                  <span data-design-text-token="body-md" class="text-body-md text-on-surface">Deferred Stripe webhook v3 migration to next sprint</span>
+                </div>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-muted">Maya Lin · Mon 4:15 PM</span>
+              </div>
+            </div>
+
+            <div role="tabpanel" id="panel-slipped" aria-labelledby="tab-slipped" hidden class="since-panel flex flex-col divide-y divide-outline-variant">
+              <div class="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-gutter-md">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="material-symbols-outlined text-[16px] text-high" aria-hidden="true">schedule</span>
+                  <span data-design-text-token="body-md" class="text-body-md text-on-surface">Certificate PDF batch worker missed Tuesday 9:00 AM target</span>
+                </div>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-muted">EDU-1038 · Meera</span>
+              </div>
+            </div>
+          </section>
+
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    function switchSinceTab(name) {
+      var tabs = document.querySelectorAll('.since-tab');
+      var panels = document.querySelectorAll('.since-panel');
+      tabs.forEach(function (t) {
+        var active = t.id === 'tab-' + name;
+        t.setAttribute('aria-selected', active ? 'true' : 'false');
+        t.setAttribute('tabindex', active ? '0' : '-1');
+        if (active) {
+          t.classList.add('bg-surface-container-lowest', 'text-on-surface', 'shadow-sm');
+          t.classList.remove('text-on-surface-variant');
+        } else {
+          t.classList.remove('bg-surface-container-lowest', 'text-on-surface', 'shadow-sm');
+          t.classList.add('text-on-surface-variant');
+        }
+      });
+      panels.forEach(function (p) {
+        p.hidden = p.id !== 'panel-' + name;
+      });
+    }
+  </script>
+
+
+<iframe data-snapdom-internal aria-hidden="true" style="position: absolute; left: -9999px; top: 0px; width: 0px; height: 0px; border: 0px; visibility: hidden; pointer-events: none;"></iframe><div data-snapdom-internal id="snapdom-sandbox" data-snapdom-sandbox="true" aria-hidden="true" style="position: absolute; left: -9999px; top: -9999px; width: 0px; height: 0px; overflow: hidden;"></div></body></html>

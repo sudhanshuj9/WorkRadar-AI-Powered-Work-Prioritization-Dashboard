@@ -1,0 +1,6 @@
+{
+  "name": "WorkRadar",
+  "description": "Engineering priority dashboard and blocker triage workspace for EduPulse.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
