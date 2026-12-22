@@ -80,7 +80,7 @@ export function PriorityFeedView({
   ];
 
   return (
-    <div className="max-w-6xl mx-auto flex flex-col gap-6">
+    <div className="max-w-6xl mx-auto w-full flex flex-col gap-6">
       {selectedMember && (
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 rounded-lg bg-primary-container border border-outline-variant">
           <span className="text-[13px] font-medium text-on-primary-container">
@@ -160,7 +160,7 @@ export function PriorityFeedView({
           </h2>
           <p className="text-[13px] text-ink-secondary max-w-md">
             {activeTab === 'all' && !selectedMember
-              ? 'Your priority queue is clear as of Tuesday 10:30 AM. New blockers from GitHub, Slack, Jira, or Email will surface here automatically.'
+              ? 'Your priority queue is clear. New blockers from GitHub, Slack, Jira, or Email will surface here automatically.'
               : 'Try switching to another tab or clearing the active person filter.'}
           </p>
           <div className="flex flex-wrap items-center justify-center gap-2 mt-2">

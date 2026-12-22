@@ -1,6 +1,7 @@
 import { GoogleGenAI } from '@google/genai';
 
-export const GEMINI_MODEL = 'gemini-helium';
+export const GEMINI_MODEL = 'gemini-3.5-flash-lite';
+export const GEMINI_THINKING_LEVEL = 'minimal' as const;
 export const GEMINI_TIMEOUT_MS = 8000;
 
 let cachedClient: GoogleGenAI | null = null;

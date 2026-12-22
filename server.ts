@@ -1,4 +1,5 @@
 import express from 'express';
+import crypto from 'crypto';
 import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
@@ -18,7 +19,6 @@ import {
   sortByPriority,
 } from './src/utils/scoring';
 import {
-  buildBriefCacheKey,
   buildServerBriefPrompt,
   buildServerNudgePrompt,
   createRateLimiter,
@@ -32,7 +32,16 @@ import {
   type NumericItemId,
 } from './src/utils/aiGuards';
 import {
+  createQuotaCooldown,
+  createTtlCache,
+  QUOTA_COOLDOWN_MS,
+  serializeBriefCacheInput,
+  serializeNudgeCacheInput,
+  SERVER_CACHE_TTL_MS,
+} from './src/utils/aiCache';
+import {
   GEMINI_MODEL,
+  GEMINI_THINKING_LEVEL,
   GEMINI_TIMEOUT_MS,
   GeminiTimeoutError,
   GeminiUnavailableError,
@@ -173,12 +182,19 @@ async function createServer() {
   const briefLimiter = createRateLimiter({ maxRequests: 10, windowMs: 60_000 });
   const nudgeLimiter = createRateLimiter({ maxRequests: 10, windowMs: 60_000 });
 
-  // Cache the brief until any item's status changes
-  let cachedBrief: {
-    key: string;
-    lines: BriefLine[];
-    generatedAt: string;
-  } | null = null;
+  // 6-hour shared server caches keyed by SHA-256 hash of canonical validated inputs
+  const briefCache = createTtlCache<{ lines: BriefLine[]; generatedAt: string }>({
+    ttlMs: SERVER_CACHE_TTL_MS,
+  });
+  const nudgeCache = createTtlCache<{ message: string; generatedAt: string }>({
+    ttlMs: SERVER_CACHE_TTL_MS,
+  });
+  // 10-minute global quota cooldown after any 429 from Gemini
+  const quotaCooldown = createQuotaCooldown(QUOTA_COOLDOWN_MS);
+
+  function hashCacheKey(serialized: string): string {
+    return crypto.createHash('sha256').update(serialized).digest('hex');
+  }
 
   const SERVER_FACTS_BY_NUMERIC_ID = new Map<NumericItemId, WorkItem>();
   for (const baseItem of INITIAL_WORK_ITEMS) {
@@ -236,7 +252,20 @@ async function createServer() {
     return { uid: decoded.uid, email: decoded.email };
   }
 
-  function getSafeAiErrorResponse(err: unknown): { status: number; error: string } {
+  function isRateLimitError(err: unknown): boolean {
+    const errObj = err as { status?: unknown; statusCode?: unknown; name?: unknown } | null;
+    const statusCode =
+      typeof errObj?.status === 'number'
+        ? errObj.status
+        : typeof errObj?.statusCode === 'number'
+          ? errObj.statusCode
+          : 0;
+    return statusCode === 429 || errObj?.name === 'RateLimitError';
+  }
+
+  function getSafeAiErrorResponse(
+    err: unknown
+  ): { status: number; error: string; retryAfterSeconds?: number; cooldownUntilMs?: number } {
     if (err instanceof GeminiTimeoutError) {
       return {
         status: 504,
@@ -249,17 +278,13 @@ async function createServer() {
         error: 'AI service is not configured on the server. Showing rule-based fallback.',
       };
     }
-    const errObj = err as { status?: unknown; statusCode?: unknown; name?: unknown } | null;
-    const statusCode =
-      typeof errObj?.status === 'number'
-        ? errObj.status
-        : typeof errObj?.statusCode === 'number'
-          ? errObj.statusCode
-          : 0;
-    if (statusCode === 429 || errObj?.name === 'RateLimitError') {
+    if (isRateLimitError(err)) {
+      const cd = quotaCooldown.trip();
       return {
         status: 429,
-        error: 'AI daily quota limit reached. Showing rule-based fallback.',
+        error: 'AI quota cooldown active (10m). Showing rule-based fallback.',
+        retryAfterSeconds: cd.retryAfterSeconds,
+        cooldownUntilMs: cd.untilMs,
       };
     }
     return {
@@ -290,26 +315,44 @@ async function createServer() {
       return;
     }
 
-    const cacheKey = buildBriefCacheKey(validation.data.items);
-    if (cachedBrief && cachedBrief.key === cacheKey) {
-      res.json({
-        label: 'AI generated',
-        cached: true,
-        lines: cachedBrief.lines,
-        generatedAt: cachedBrief.generatedAt,
-      });
-      return;
-    }
-
     const limit = briefLimiter.check(authUser.uid);
     if (!limit.allowed) {
       res.set('Retry-After', String(limit.retryAfterSeconds));
       res.status(429).json({
         label: 'Rule-based fallback',
         error: `Too many requests. Try again in ${limit.retryAfterSeconds}s.`,
+        retryAfterSeconds: limit.retryAfterSeconds,
       });
       return;
     }
+
+    const cacheKey = hashCacheKey(serializeBriefCacheInput(validation.data.items));
+    const cached = briefCache.get(cacheKey);
+    if (cached) {
+      console.log(`[AI /api/brief] cache hit (${cacheKey.slice(0, 8)})`);
+      res.json({
+        label: 'AI generated',
+        cached: true,
+        lines: cached.lines,
+        generatedAt: cached.generatedAt,
+      });
+      return;
+    }
+
+    const cooldown = quotaCooldown.check();
+    if (cooldown.active) {
+      console.log(`[AI /api/brief] quota cooldown (${cooldown.retryAfterSeconds}s left)`);
+      res.set('Retry-After', String(cooldown.retryAfterSeconds));
+      res.status(429).json({
+        label: 'Rule-based fallback',
+        error: 'AI quota cooldown active. Showing rule-based fallback.',
+        retryAfterSeconds: cooldown.retryAfterSeconds,
+        cooldownUntilMs: cooldown.untilMs,
+      });
+      return;
+    }
+
+    console.log(`[AI /api/brief] cache miss (${cacheKey.slice(0, 8)})`);
 
     const factsById = new Map<NumericItemId, WorkItem>();
     for (const entry of validation.data.items) {
@@ -334,7 +377,7 @@ async function createServer() {
                 'You write crisp engineering standup briefs for an engineering manager. Output strictly valid JSON matching the schema: exactly 3 short single-line bullet strings, each citing one or more numeric item IDs (1-5) in sourceIds. Use only the provided facts.',
               input: serverPrompt,
               generation_config: {
-                thinking_level: 'low',
+                thinking_level: GEMINI_THINKING_LEVEL,
               },
               response_format: {
                 type: 'text',
@@ -403,23 +446,28 @@ async function createServer() {
         return;
       }
 
-      cachedBrief = {
-        key: cacheKey,
+      const entry = {
         lines: checked.lines,
         generatedAt: APP_CONTEXT.currentTime,
       };
+      briefCache.set(cacheKey, entry);
 
       res.json({
         label: 'AI generated',
         cached: false,
-        lines: checked.lines,
-        generatedAt: cachedBrief.generatedAt,
+        lines: entry.lines,
+        generatedAt: entry.generatedAt,
       });
     } catch (err) {
       const safe = getSafeAiErrorResponse(err);
+      if (safe.retryAfterSeconds) {
+        res.set('Retry-After', String(safe.retryAfterSeconds));
+      }
       res.status(safe.status).json({
         label: 'Rule-based fallback',
         error: safe.error,
+        retryAfterSeconds: safe.retryAfterSeconds,
+        cooldownUntilMs: safe.cooldownUntilMs,
       });
     }
   });
@@ -440,9 +488,39 @@ async function createServer() {
       res.status(429).json({
         label: 'Rule-based fallback',
         error: `Too many requests. Try again in ${limit.retryAfterSeconds}s.`,
+        retryAfterSeconds: limit.retryAfterSeconds,
       });
       return;
     }
+
+    const cacheKey = hashCacheKey(serializeNudgeCacheInput(validation.data));
+    const cached = nudgeCache.get(cacheKey);
+    if (cached) {
+      console.log(`[AI /api/nudge] cache hit (${cacheKey.slice(0, 8)})`);
+      res.json({
+        label: 'AI generated',
+        cached: true,
+        itemId: validation.data.id,
+        tone: validation.data.tone,
+        message: cached.message,
+      });
+      return;
+    }
+
+    const cooldown = quotaCooldown.check();
+    if (cooldown.active) {
+      console.log(`[AI /api/nudge] quota cooldown (${cooldown.retryAfterSeconds}s left)`);
+      res.set('Retry-After', String(cooldown.retryAfterSeconds));
+      res.status(429).json({
+        label: 'Rule-based fallback',
+        error: 'AI quota cooldown active. Showing rule-based fallback.',
+        retryAfterSeconds: cooldown.retryAfterSeconds,
+        cooldownUntilMs: cooldown.untilMs,
+      });
+      return;
+    }
+
+    console.log(`[AI /api/nudge] cache miss (${cacheKey.slice(0, 8)})`);
 
     const fact = getServerFact(validation.data.id);
     if (!fact) {
@@ -470,7 +548,7 @@ async function createServer() {
                 'You draft concise, respectful Slack messages from an engineering manager to a teammate. Stay strictly under 60 words, write plain text without surrounding quotes, use only the provided facts, and explicitly mention the ticket ID or PR number.',
               input: serverPrompt,
               generation_config: {
-                thinking_level: 'low',
+                thinking_level: GEMINI_THINKING_LEVEL,
               },
               store: false,
             },
@@ -492,17 +570,28 @@ async function createServer() {
         return;
       }
 
+      nudgeCache.set(cacheKey, {
+        message: checked.message,
+        generatedAt: APP_CONTEXT.currentTime,
+      });
+
       res.json({
         label: 'AI generated',
+        cached: false,
         itemId: validation.data.id,
         tone: validation.data.tone,
         message: checked.message,
       });
     } catch (err) {
       const safe = getSafeAiErrorResponse(err);
+      if (safe.retryAfterSeconds) {
+        res.set('Retry-After', String(safe.retryAfterSeconds));
+      }
       res.status(safe.status).json({
         label: 'Rule-based fallback',
         error: safe.error,
+        retryAfterSeconds: safe.retryAfterSeconds,
+        cooldownUntilMs: safe.cooldownUntilMs,
       });
     }
   });
@@ -522,9 +611,6 @@ async function createServer() {
 
     if (typeof body.status === 'string' && VALID_STATUSES.has(body.status)) {
       const nextStatus = body.status as WorkItemStatus;
-      if (nextStatus !== current.status) {
-        cachedBrief = null;
-      }
       updated.status = nextStatus;
 
       if (nextStatus === 'snoozed') {
@@ -806,15 +892,11 @@ async function createServer() {
       return;
     }
 
-    const prevStatusKey = buildBriefCacheKey(items);
     team = clone(snapshot.team);
     items = clone(snapshot.items);
     activities = clone(snapshot.activities);
     feedbackLog = clone(snapshot.feedbackLog);
     undoSnapshots.delete(undoId);
-    if (buildBriefCacheKey(items) !== prevStatusKey) {
-      cachedBrief = null;
-    }
 
     res.json(buildWorkspacePayload());
   });
@@ -825,7 +907,6 @@ async function createServer() {
     activities = clone(INITIAL_ACTIVITIES);
     feedbackLog = clone(INITIAL_FEEDBACK_LOG);
     undoSnapshots.clear();
-    cachedBrief = null;
     res.json(buildWorkspacePayload());
   });
 

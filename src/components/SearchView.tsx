@@ -14,6 +14,7 @@ import {
   type SearchStatusFilter,
 } from '../utils/search';
 import { Avatar } from './Avatar';
+import { EmptyFeedState } from './EmptyFeedState';
 import { getScoreTileClass, PriorityBadge } from './PriorityBadge';
 import { SOURCE_META, SourceIcon } from './SourceIcon';
 
@@ -22,6 +23,8 @@ interface SearchViewProps {
   team: TeamMember[];
   onOpenItem: (itemId: string) => void;
   focusToken: number;
+  emptyFeedActive?: boolean;
+  onResetDemoData?: () => void;
 }
 
 function HighlightedText({ text, query }: { text: string; query: string }) {
@@ -44,7 +47,14 @@ function HighlightedText({ text, query }: { text: string; query: string }) {
   );
 }
 
-export function SearchView({ items, team, onOpenItem, focusToken }: SearchViewProps) {
+export function SearchView({
+  items,
+  team,
+  onOpenItem,
+  focusToken,
+  emptyFeedActive = false,
+  onResetDemoData,
+}: SearchViewProps) {
   const [query, setQuery] = useState('');
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
   const [sourceFilter, setSourceFilter] = useState<'all' | SourceKind>('all');
@@ -93,6 +103,14 @@ export function SearchView({ items, team, onOpenItem, focusToken }: SearchViewPr
     setOwnerFilter('all');
     setStatusFilter('all');
   };
+
+  if (emptyFeedActive) {
+    return (
+      <div className="max-w-5xl mx-auto w-full flex flex-col gap-6">
+        <EmptyFeedState onRestore={onResetDemoData} />
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-5xl mx-auto flex flex-col gap-6">

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   onAuthStateChanged,
   signInWithPopup,
@@ -26,11 +26,23 @@ import {
   sortByPriority,
 } from './utils/scoring';
 import {
-  buildBriefCacheKey,
   buildFallbackBriefLines,
   numericIdFromItemId,
   type BriefLine,
 } from './utils/aiGuards';
+import {
+  formatRemainingCooldown,
+  REGENERATE_COOLDOWN_MS,
+} from './utils/aiCache';
+import {
+  clearUserAiSessionCache,
+  loadCachedBrief,
+  loadQuotaCooldownUntil,
+  loadRegenerateCooldownUntil,
+  saveCachedBrief,
+  saveQuotaCooldownUntil,
+  saveRegenerateCooldownUntil,
+} from './utils/sessionAiCache';
 import type {
   ActiveRoute,
   ActivityEntry,
@@ -92,6 +104,12 @@ export default function App() {
   const [briefLines, setBriefLines] = useState<BriefLine[] | null>(null);
   const [briefCached, setBriefCached] = useState(false);
   const [retryingAi, setRetryingAi] = useState(false);
+  const [regenerateCooldownUntilMs, setRegenerateCooldownUntilMs] = useState(0);
+  const [quotaCooldownUntilMs, setQuotaCooldownUntilMs] = useState(() =>
+    loadQuotaCooldownUntil()
+  );
+  const [cooldownNowMs, setCooldownNowMs] = useState(() => Date.now());
+  const briefLoadedForUidRef = useRef<string | null>(null);
   const [demoEmptyFeed, setDemoEmptyFeed] = useState(false);
   const [searchFocusToken, setSearchFocusToken] = useState(0);
   const [toast, setToast] = useState<ToastState | null>(null);
@@ -172,17 +190,56 @@ export default function App() {
       }
     }
     if (hadUser) {
+      if (firebaseUser) {
+        clearUserAiSessionCache(firebaseUser.uid);
+      }
       try {
         await fetch('/api/reset', { method: 'POST' });
       } catch {
         // Local reset still clears demo state
       }
     }
+    briefLoadedForUidRef.current = null;
+    setRegenerateCooldownUntilMs(0);
     resetLocalState();
     setWorkspaceLoaded(false);
     setIsGuest(false);
     setAuthError(null);
   }, [firebaseUser, resetLocalState]);
+
+  const handleSetQuotaCooldown = useCallback((untilMs: number) => {
+    const safeUntil = untilMs > Date.now() ? untilMs : 0;
+    setQuotaCooldownUntilMs(safeUntil);
+    saveQuotaCooldownUntil(safeUntil);
+    setCooldownNowMs(Date.now());
+  }, []);
+
+  useEffect(() => {
+    if (firebaseUser) {
+      setRegenerateCooldownUntilMs(loadRegenerateCooldownUntil(firebaseUser.uid));
+    } else {
+      setRegenerateCooldownUntilMs(0);
+    }
+  }, [firebaseUser]);
+
+  // Run a 1s countdown ticker only while either cooldown is active
+  useEffect(() => {
+    const maxUntil = Math.max(regenerateCooldownUntilMs, quotaCooldownUntilMs);
+    if (maxUntil <= Date.now()) return;
+    setCooldownNowMs(Date.now());
+    const id = window.setInterval(() => {
+      const now = Date.now();
+      setCooldownNowMs(now);
+      if (regenerateCooldownUntilMs > 0 && now >= regenerateCooldownUntilMs) {
+        setRegenerateCooldownUntilMs(0);
+      }
+      if (quotaCooldownUntilMs > 0 && now >= quotaCooldownUntilMs) {
+        setQuotaCooldownUntilMs(0);
+        saveQuotaCooldownUntil(0);
+      }
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [regenerateCooldownUntilMs, quotaCooldownUntilMs]);
 
   const getAuthToken = useCallback(async (): Promise<string | null> => {
     if (!firebaseUser) return null;
@@ -233,8 +290,6 @@ export default function App() {
     };
   }, [canAccessDashboard]);
 
-  const briefStatusKey = buildBriefCacheKey(items);
-
   const fetchBrief = useCallback(
     async (targetItems: ScoredWorkItem[], signal?: AbortSignal) => {
       if (isGuest || !firebaseUser) {
@@ -243,6 +298,17 @@ export default function App() {
           setBriefSourceLabel('Rule-based fallback');
           setBriefCached(false);
           setBriefError(null);
+          setBriefLoading(false);
+        }
+        return false;
+      }
+
+      if (quotaCooldownUntilMs > Date.now()) {
+        if (!signal?.aborted) {
+          setBriefLines(buildFallbackBriefLines(targetItems));
+          setBriefSourceLabel('Rule-based fallback');
+          setBriefCached(false);
+          setBriefError('AI quota cooldown active. Showing rule-based fallback.');
           setBriefLoading(false);
         }
         return false;
@@ -286,9 +352,20 @@ export default function App() {
         const data = (await res.json().catch(() => null)) as {
           label?: string;
           lines?: BriefLine[];
+          generatedAt?: string;
           cached?: boolean;
           error?: string;
+          retryAfterSeconds?: number;
+          cooldownUntilMs?: number;
         } | null;
+
+        if (res.status === 429 && (data?.cooldownUntilMs || data?.retryAfterSeconds)) {
+          const until =
+            typeof data.cooldownUntilMs === 'number' && data.cooldownUntilMs > Date.now()
+              ? data.cooldownUntilMs
+              : Date.now() + (data.retryAfterSeconds ?? 600) * 1000;
+          handleSetQuotaCooldown(until);
+        }
 
         if (!res.ok || !data?.lines || data.lines.length !== 3) {
           throw new Error(
@@ -301,6 +378,11 @@ export default function App() {
           setBriefSourceLabel('AI generated');
           setBriefCached(Boolean(data.cached));
           setBriefError(null);
+          saveCachedBrief(firebaseUser.uid, {
+            lines: data.lines,
+            generatedAt: data.generatedAt ?? 'Tuesday 10:30 AM',
+            cached: Boolean(data.cached),
+          });
         }
         return true;
       } catch (err) {
@@ -324,16 +406,40 @@ export default function App() {
         }
       }
     },
-    [firebaseUser, isGuest]
+    [firebaseUser, isGuest, quotaCooldownUntilMs, handleSetQuotaCooldown]
   );
 
-  // Fetch AI brief after hydration and whenever any item status changes
+  // Request AI brief at most ONCE per signed-in session (sessionStorage prevents reload calls)
   useEffect(() => {
     if (!canAccessDashboard || !workspaceLoaded || demoAiFailure) return;
+    if (isGuest || !firebaseUser) {
+      if (briefLoadedForUidRef.current !== 'guest') {
+        briefLoadedForUidRef.current = 'guest';
+        setBriefLines(buildFallbackBriefLines(items));
+        setBriefSourceLabel('Rule-based fallback');
+        setBriefCached(false);
+        setBriefError(null);
+      }
+      return;
+    }
+
+    if (briefLoadedForUidRef.current === firebaseUser.uid) return;
+    briefLoadedForUidRef.current = firebaseUser.uid;
+
+    const cached = loadCachedBrief(firebaseUser.uid);
+    if (cached) {
+      setBriefLines(cached.lines);
+      setBriefSourceLabel('AI generated');
+      setBriefCached(true);
+      setBriefError(null);
+      setBriefLoading(false);
+      return;
+    }
+
     const controller = new AbortController();
     void fetchBrief(items, controller.signal);
     return () => controller.abort();
-  }, [canAccessDashboard, workspaceLoaded, briefStatusKey, demoAiFailure, fetchBrief]);
+  }, [canAccessDashboard, workspaceLoaded, demoAiFailure, isGuest, firebaseUser, fetchBrief, items]);
 
   // Global Cmd/Ctrl+K shortcut to jump to Search
   useEffect(() => {
@@ -632,7 +738,28 @@ export default function App() {
     }
   };
 
+  const handleRegenerateBrief = async () => {
+    if (isGuest || !firebaseUser) return;
+    const now = Date.now();
+    if (quotaCooldownUntilMs > now || regenerateCooldownUntilMs > now || briefLoading) {
+      return;
+    }
+    const nextUntil = now + REGENERATE_COOLDOWN_MS;
+    setRegenerateCooldownUntilMs(nextUntil);
+    saveRegenerateCooldownUntil(firebaseUser.uid, nextUntil);
+    setCooldownNowMs(now);
+
+    setRetryingAi(true);
+    setDemoAiFailure(false);
+    const ok = await fetchBrief(items);
+    if (ok) {
+      setToast({ message: 'AI daily brief updated' });
+    }
+    window.setTimeout(() => setRetryingAi(false), 200);
+  };
+
   const handleRetryAiSummary = async () => {
+    if (quotaCooldownUntilMs > Date.now()) return;
     setRetryingAi(true);
     setDemoAiFailure(false);
     const ok = await fetchBrief(items);
@@ -647,7 +774,7 @@ export default function App() {
     if (next) {
       setSelectedMemberId(null);
       setFeedTab('all');
-      setRoute('feed');
+      setOpenItemId(null);
     }
   };
 
@@ -685,7 +812,6 @@ export default function App() {
     } catch {
       // Local reset already applied
     }
-    void fetchBrief(resetItems);
   };
 
   if (!authReady) {
@@ -743,11 +869,20 @@ export default function App() {
         isGuest: false,
       };
 
+  const regenerateCooldownSeconds =
+    regenerateCooldownUntilMs > cooldownNowMs
+      ? Math.ceil((regenerateCooldownUntilMs - cooldownNowMs) / 1000)
+      : 0;
+  const quotaCooldownSeconds =
+    quotaCooldownUntilMs > cooldownNowMs
+      ? Math.ceil((quotaCooldownUntilMs - cooldownNowMs) / 1000)
+      : 0;
+
   const aiSummaryUnavailable =
     demoAiFailure || (!briefLoading && briefError !== null && briefSourceLabel === 'Rule-based fallback');
-  const feedItems = demoEmptyFeed ? [] : items;
-  const activeCount = feedItems.filter((item) => item.status === 'active').length;
-  const openItem = openItemId ? items.find((i) => i.id === openItemId) ?? null : null;
+  const visibleItems = demoEmptyFeed ? [] : items;
+  const activeCount = visibleItems.filter((item) => item.status === 'active').length;
+  const openItem = openItemId ? visibleItems.find((i) => i.id === openItemId) ?? null : null;
 
   return (
     <div className="min-h-screen flex bg-surface text-ink">
@@ -778,7 +913,7 @@ export default function App() {
         />
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8 flex flex-col gap-5">
-          {aiSummaryUnavailable && route !== 'dashboard' && (
+          {aiSummaryUnavailable && (route !== 'dashboard' || demoEmptyFeed) && (
             <div
               role="alert"
               className="max-w-6xl w-full mx-auto flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 rounded-lg bg-high-container border border-outline-variant"
@@ -794,21 +929,25 @@ export default function App() {
               <button
                 type="button"
                 onClick={handleRetryAiSummary}
-                disabled={retryingAi}
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded border border-outline-variant bg-surface-card text-[12px] font-medium text-ink hover:bg-surface-subtle transition-colors duration-150 shrink-0 disabled:opacity-60"
+                disabled={retryingAi || quotaCooldownSeconds > 0}
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded border border-outline-variant bg-surface-card text-[12px] font-medium text-ink hover:bg-surface-subtle transition-colors duration-150 shrink-0 disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 <RefreshCw
                   className={`w-3.5 h-3.5 ${retryingAi ? 'animate-spin' : ''}`}
                   aria-hidden="true"
                 />
-                <span>Retry</span>
+                <span>
+                  {quotaCooldownSeconds > 0
+                    ? `Retry (${formatRemainingCooldown(quotaCooldownSeconds)})`
+                    : 'Retry'}
+                </span>
               </button>
             </div>
           )}
 
           {route === 'dashboard' && (
             <DashboardView
-              items={items}
+              items={visibleItems}
               team={team}
               activities={activities}
               selectedMemberId={selectedMemberId}
@@ -822,17 +961,23 @@ export default function App() {
               aiSummaryUnavailable={aiSummaryUnavailable}
               briefLoading={briefLoading}
               briefSourceLabel={briefSourceLabel}
-              briefLines={briefLines ?? buildFallbackBriefLines(items)}
+              briefLines={briefLines ?? buildFallbackBriefLines(visibleItems)}
               briefCached={briefCached}
               briefError={briefError}
               retryingAi={retryingAi}
               onRetryAiSummary={handleRetryAiSummary}
+              isGuest={isGuest || !firebaseUser}
+              regenerateCooldownSeconds={regenerateCooldownSeconds}
+              quotaCooldownSeconds={quotaCooldownSeconds}
+              onRegenerateBrief={handleRegenerateBrief}
+              emptyFeedActive={demoEmptyFeed}
+              onResetDemoData={handleResetDemoData}
             />
           )}
 
           {route === 'feed' && (
             <PriorityFeedView
-              items={feedItems}
+              items={visibleItems}
               team={team}
               activeTab={feedTab}
               onChangeTab={setFeedTab}
@@ -847,10 +992,12 @@ export default function App() {
 
           {route === 'search' && (
             <SearchView
-              items={items}
+              items={visibleItems}
               team={team}
               onOpenItem={setOpenItemId}
               focusToken={searchFocusToken}
+              emptyFeedActive={demoEmptyFeed}
+              onResetDemoData={handleResetDemoData}
             />
           )}
         </main>
@@ -861,7 +1008,10 @@ export default function App() {
         team={team}
         feedbackLog={feedbackLog}
         isGuest={isGuest || !firebaseUser}
+        userId={firebaseUser?.uid ?? null}
         getAuthToken={firebaseUser ? getAuthToken : null}
+        quotaCooldownUntilMs={quotaCooldownUntilMs}
+        onQuotaCooldown={handleSetQuotaCooldown}
         onClose={() => setOpenItemId(null)}
         onAssign={handleAssign}
         onSetStatus={handleSetStatus}

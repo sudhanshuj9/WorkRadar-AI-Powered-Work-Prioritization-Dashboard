@@ -21,7 +21,9 @@ import {
   type BriefLine,
   type NumericItemId,
 } from '../utils/aiGuards';
+import { formatRemainingCooldown } from '../utils/aiCache';
 import { Avatar } from './Avatar';
+import { EmptyFeedState } from './EmptyFeedState';
 import { getScoreTextClass, PriorityBadge } from './PriorityBadge';
 import { SourceIcon } from './SourceIcon';
 
@@ -42,6 +44,12 @@ interface DashboardViewProps {
   briefError: string | null;
   retryingAi: boolean;
   onRetryAiSummary: () => void;
+  isGuest?: boolean;
+  regenerateCooldownSeconds?: number;
+  quotaCooldownSeconds?: number;
+  onRegenerateBrief?: () => void;
+  emptyFeedActive?: boolean;
+  onResetDemoData?: () => void;
 }
 
 export function DashboardView({
@@ -57,10 +65,16 @@ export function DashboardView({
   briefLoading,
   briefSourceLabel,
   briefLines,
-  briefCached,
+  briefCached: _briefCached,
   briefError,
   retryingAi,
   onRetryAiSummary,
+  isGuest = false,
+  regenerateCooldownSeconds = 0,
+  quotaCooldownSeconds = 0,
+  onRegenerateBrief,
+  emptyFeedActive = false,
+  onResetDemoData,
 }: DashboardViewProps) {
   const [sinceTab, setSinceTab] = useState<'shipped' | 'decisions' | 'slipped'>('shipped');
   const [pendingDecision, setPendingDecision] = useState<{
@@ -112,6 +126,14 @@ export function DashboardView({
     }
   };
 
+  if (emptyFeedActive || items.length === 0) {
+    return (
+      <div className="max-w-6xl mx-auto w-full flex flex-col gap-6">
+        <EmptyFeedState onRestore={onResetDemoData} />
+      </div>
+    );
+  }
+
   return (
     <div className="max-w-6xl mx-auto flex flex-col gap-6">
       {/* 1. AI Daily Brief (with loading state, AI generated label, and Rule-based fallback) */}
@@ -124,25 +146,54 @@ export function DashboardView({
                 AI daily brief
               </h2>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {briefLoading ? (
                 <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-ink-muted whitespace-nowrap">
                   <RefreshCw className="w-3.5 h-3.5 animate-spin text-primary" aria-hidden="true" />
                   <span>Generating brief...</span>
                 </span>
               ) : (
-                <span
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[12px] font-medium whitespace-nowrap ${
-                    briefSourceLabel === 'AI generated'
-                      ? 'bg-primary-container border-outline-variant text-on-primary-container'
-                      : 'bg-high-container border-outline-variant text-on-high-container'
-                  }`}
-                >
-                  <span>{briefSourceLabel}</span>
-                  {briefSourceLabel === 'AI generated' && briefCached && (
-                    <span className="text-on-primary-container/70">· Cached</span>
+                <>
+                  <span
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[12px] font-medium whitespace-nowrap ${
+                      briefSourceLabel === 'AI generated'
+                        ? 'bg-primary-container border-outline-variant text-on-primary-container'
+                        : 'bg-high-container border-outline-variant text-on-high-container'
+                    }`}
+                  >
+                    <span>
+                      {briefSourceLabel === 'AI generated'
+                        ? 'AI generated · reflects the 10:30 AM state'
+                        : 'Rule-based fallback'}
+                    </span>
+                  </span>
+
+                  {!isGuest && onRegenerateBrief && (
+                    <button
+                      type="button"
+                      onClick={onRegenerateBrief}
+                      disabled={
+                        briefLoading ||
+                        retryingAi ||
+                        regenerateCooldownSeconds > 0 ||
+                        quotaCooldownSeconds > 0
+                      }
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-outline-variant bg-surface-card text-[12px] font-medium text-ink-secondary hover:bg-surface-subtle hover:text-ink transition-colors duration-150 whitespace-nowrap disabled:opacity-60 disabled:cursor-not-allowed"
+                    >
+                      <RefreshCw
+                        className={`w-3.5 h-3.5 shrink-0 ${retryingAi ? 'animate-spin' : ''}`}
+                        aria-hidden="true"
+                      />
+                      <span className="tabular-nums">
+                        {regenerateCooldownSeconds > 0
+                          ? `Regenerate (${formatRemainingCooldown(regenerateCooldownSeconds)})`
+                          : quotaCooldownSeconds > 0
+                            ? `Regenerate (${formatRemainingCooldown(quotaCooldownSeconds)})`
+                            : 'Regenerate'}
+                      </span>
+                    </button>
                   )}
-                </span>
+                </>
               )}
             </div>
           </header>
@@ -173,14 +224,18 @@ export function DashboardView({
                   <button
                     type="button"
                     onClick={onRetryAiSummary}
-                    disabled={retryingAi}
-                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded border border-outline-variant bg-surface-card text-[12px] font-medium text-ink hover:bg-surface-subtle transition-colors duration-150 shrink-0 disabled:opacity-60"
+                    disabled={retryingAi || quotaCooldownSeconds > 0}
+                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded border border-outline-variant bg-surface-card text-[12px] font-medium text-ink hover:bg-surface-subtle transition-colors duration-150 shrink-0 disabled:opacity-60 disabled:cursor-not-allowed"
                   >
                     <RefreshCw
                       className={`w-3.5 h-3.5 ${retryingAi ? 'animate-spin' : ''}`}
                       aria-hidden="true"
                     />
-                    <span>Retry</span>
+                    <span className="tabular-nums">
+                      {quotaCooldownSeconds > 0
+                        ? `Retry (${formatRemainingCooldown(quotaCooldownSeconds)})`
+                        : 'Retry'}
+                    </span>
                   </button>
                 </div>
               )}

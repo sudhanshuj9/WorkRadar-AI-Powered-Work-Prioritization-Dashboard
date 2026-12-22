@@ -25,6 +25,8 @@ import type {
 } from '../types';
 import { OVERRIDE_REASONS, SCORE_WEIGHTS } from '../utils/scoring';
 import { numericIdFromItemId } from '../utils/aiGuards';
+import { formatRemainingCooldown } from '../utils/aiCache';
+import { loadCachedNudge, saveCachedNudge } from '../utils/sessionAiCache';
 import { getScoreTextClass, PriorityBadge } from './PriorityBadge';
 import { SourceIcon } from './SourceIcon';
 
@@ -33,7 +35,10 @@ interface ItemDetailsDrawerProps {
   team: TeamMember[];
   feedbackLog: FeedbackLogEntry[];
   isGuest: boolean;
+  userId: string | null;
   getAuthToken: (() => Promise<string | null>) | null;
+  quotaCooldownUntilMs?: number;
+  onQuotaCooldown?: (untilMs: number) => void;
   onClose: () => void;
   onAssign: (itemId: string, ownerId: TeamMemberId) => void;
   onSetStatus: (
@@ -65,7 +70,10 @@ export function ItemDetailsDrawer({
   team,
   feedbackLog,
   isGuest,
+  userId,
   getAuthToken,
+  quotaCooldownUntilMs = 0,
+  onQuotaCooldown,
   onClose,
   onAssign,
   onSetStatus,
@@ -82,6 +90,7 @@ export function ItemDetailsDrawer({
   );
   const [nudgeError, setNudgeError] = useState<string | null>(null);
   const [nudgeReqSeq, setNudgeReqSeq] = useState(0);
+  const [nowMs, setNowMs] = useState(() => Date.now());
   const [pendingDecisionId, setPendingDecisionId] = useState<string | null>(null);
   const [showOverride, setShowOverride] = useState(false);
   const [overrideAction, setOverrideAction] = useState<OverrideAction>('up');
@@ -106,6 +115,13 @@ export function ItemDetailsDrawer({
   }, [item?.id]);
 
   useEffect(() => {
+    if (quotaCooldownUntilMs <= Date.now()) return;
+    setNowMs(Date.now());
+    const id = window.setInterval(() => setNowMs(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [quotaCooldownUntilMs]);
+
+  useEffect(() => {
     if (!item || !nudgeOpen) return;
     const numericId = numericIdFromItemId(item.id);
     const fallbackText =
@@ -122,6 +138,26 @@ export function ItemDetailsDrawer({
       setNudgeText(fallbackText);
       setNudgeSourceLabel('Rule-based fallback');
       setNudgeError('Guest mode uses rule-based fallback. Sign in for AI-generated nudges.');
+      setNudgeLoading(false);
+      return;
+    }
+
+    // Reuse session-cached draft for this item + tone (never re-call on reopen, tone switch, or edit)
+    if (userId) {
+      const cachedDraft = loadCachedNudge(userId, item.id, tone);
+      if (cachedDraft) {
+        setNudgeText(cachedDraft);
+        setNudgeSourceLabel('AI generated');
+        setNudgeError(null);
+        setNudgeLoading(false);
+        return;
+      }
+    }
+
+    if (quotaCooldownUntilMs > Date.now()) {
+      setNudgeText(fallbackText);
+      setNudgeSourceLabel('Rule-based fallback');
+      setNudgeError('AI quota cooldown active. Showing rule-based fallback.');
       setNudgeLoading(false);
       return;
     }
@@ -161,11 +197,23 @@ export function ItemDetailsDrawer({
         const data = (await res.json().catch(() => null)) as {
           message?: string;
           error?: string;
+          retryAfterSeconds?: number;
+          cooldownUntilMs?: number;
         } | null;
+        if (res.status === 429 && (data?.cooldownUntilMs || data?.retryAfterSeconds)) {
+          const until =
+            typeof data.cooldownUntilMs === 'number' && data.cooldownUntilMs > Date.now()
+              ? data.cooldownUntilMs
+              : Date.now() + (data.retryAfterSeconds ?? 600) * 1000;
+          onQuotaCooldown?.(until);
+        }
         if (!res.ok || !data?.message) {
           throw new Error(data?.error ?? 'AI nudge unavailable. Showing rule-based fallback.');
         }
         if (!active) return;
+        if (userId) {
+          saveCachedNudge(userId, item.id, tone, data.message);
+        }
         setNudgeText(data.message);
         setNudgeSourceLabel('AI generated');
         setNudgeError(null);
@@ -192,7 +240,7 @@ export function ItemDetailsDrawer({
       if (timeoutId !== undefined) window.clearTimeout(timeoutId);
       controller.abort();
     };
-  }, [item?.id, nudgeOpen, tone, nudgeReqSeq, isGuest, getAuthToken]);
+  }, [item?.id, nudgeOpen, tone, nudgeReqSeq, isGuest, userId, getAuthToken, quotaCooldownUntilMs, onQuotaCooldown]);
 
   useEffect(() => {
     if (!item) return;
@@ -698,16 +746,27 @@ export function ItemDetailsDrawer({
                   {nudgeError && !nudgeLoading && (
                     <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded bg-high-container border border-outline-variant text-[12px] text-on-high-container">
                       <span>{nudgeError}</span>
-                      {!isGuest && (
-                        <button
-                          type="button"
-                          onClick={() => setNudgeReqSeq((n) => n + 1)}
-                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-outline-variant bg-surface-card text-ink font-medium hover:bg-surface-subtle shrink-0"
-                        >
-                          <RefreshCw className="w-3 h-3" aria-hidden="true" />
-                          <span>Retry</span>
-                        </button>
-                      )}
+                      {!isGuest && (() => {
+                        const cooldownSecs =
+                          quotaCooldownUntilMs > nowMs
+                            ? Math.ceil((quotaCooldownUntilMs - nowMs) / 1000)
+                            : 0;
+                        return (
+                          <button
+                            type="button"
+                            disabled={cooldownSecs > 0}
+                            onClick={() => setNudgeReqSeq((n) => n + 1)}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-outline-variant bg-surface-card text-ink font-medium hover:bg-surface-subtle shrink-0 disabled:opacity-60 disabled:cursor-not-allowed"
+                          >
+                            <RefreshCw className="w-3 h-3" aria-hidden="true" />
+                            <span className="tabular-nums">
+                              {cooldownSecs > 0
+                                ? `Retry (${formatRemainingCooldown(cooldownSecs)})`
+                                : 'Retry'}
+                            </span>
+                          </button>
+                        );
+                      })()}
                     </div>
                   )}
 
