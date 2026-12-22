@@ -38,6 +38,29 @@ const HEADER_META: Record<ActiveRoute, { title: string; subtitle: string }> = {
   },
 };
 
+function formatLocalDayTime(date: Date): { label: string; tooltip: string } {
+  const day = new Intl.DateTimeFormat(undefined, { weekday: 'long' }).format(date);
+  const time = new Intl.DateTimeFormat(undefined, {
+    hour: 'numeric',
+    minute: '2-digit',
+  }).format(date);
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const fullDate = new Intl.DateTimeFormat(undefined, {
+    weekday: 'long',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZoneName: 'short',
+  }).format(date);
+
+  return {
+    label: `${day} ${time}`,
+    tooltip: tz ? `${fullDate} (${tz})` : fullDate,
+  };
+}
+
 export function TopHeader({
   activeRoute,
   onOpenMobileMenu,
@@ -49,9 +72,35 @@ export function TopHeader({
   onResetDemo,
 }: TopHeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [clock, setClock] = useState(() => formatLocalDayTime(new Date()));
   const menuRef = useRef<HTMLDivElement>(null);
   const meta = HEADER_META[activeRoute];
   const hasActiveDemoState = demoEmptyFeed || aiSummaryUnavailable;
+
+  useEffect(() => {
+    let timeoutId: number | undefined;
+
+    const tick = () => {
+      const now = new Date();
+      setClock(formatLocalDayTime(now));
+      const msUntilNextMinute = (60 - now.getSeconds()) * 1000 - now.getMilliseconds() + 50;
+      timeoutId = window.setTimeout(tick, Math.max(1000, msUntilNextMinute));
+    };
+
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        if (timeoutId !== undefined) window.clearTimeout(timeoutId);
+        tick();
+      }
+    };
+
+    tick();
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, []);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -183,10 +232,14 @@ export function TopHeader({
           <span className="sm:hidden">Reset</span>
         </button>
 
-        <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-subtle border border-outline-variant text-ink-secondary whitespace-nowrap">
+        <span
+          title={clock.tooltip}
+          aria-label={`Current local time: ${clock.tooltip}`}
+          className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-surface-subtle border border-outline-variant text-ink-secondary whitespace-nowrap"
+        >
           <Clock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
           <span className="text-[12px] font-medium tabular-nums">
-            {APP_CONTEXT.currentTime}
+            {clock.label}
           </span>
         </span>
       </div>
