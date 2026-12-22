@@ -32,6 +32,8 @@ interface ItemDetailsDrawerProps {
   item: ScoredWorkItem | null;
   team: TeamMember[];
   feedbackLog: FeedbackLogEntry[];
+  isGuest: boolean;
+  getAuthToken: (() => Promise<string | null>) | null;
   onClose: () => void;
   onAssign: (itemId: string, ownerId: TeamMemberId) => void;
   onSetStatus: (
@@ -62,6 +64,8 @@ export function ItemDetailsDrawer({
   item,
   team,
   feedbackLog,
+  isGuest,
+  getAuthToken,
   onClose,
   onAssign,
   onSetStatus,
@@ -114,26 +118,46 @@ export function ItemDetailsDrawer({
       return;
     }
 
+    if (isGuest || !getAuthToken) {
+      setNudgeText(fallbackText);
+      setNudgeSourceLabel('Rule-based fallback');
+      setNudgeError('Guest mode uses rule-based fallback. Sign in for AI-generated nudges.');
+      setNudgeLoading(false);
+      return;
+    }
+
     const controller = new AbortController();
-    const timeoutId = window.setTimeout(() => controller.abort(), 8000);
+    let timeoutId: number | undefined;
     let active = true;
 
     setNudgeLoading(true);
     setNudgeError(null);
 
-    fetch('/api/nudge', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        id: numericId,
-        tone,
-        score: item.score,
-        owner: item.ownerId,
-        status: item.status,
-      }),
-      signal: controller.signal,
-    })
+    getAuthToken()
+      .then((token) => {
+        if (!active) return null;
+        if (!token) {
+          throw new Error('Sign in to use AI nudges. Showing rule-based fallback.');
+        }
+        timeoutId = window.setTimeout(() => controller.abort(), 8000);
+        return fetch('/api/nudge', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            id: numericId,
+            tone,
+            score: item.score,
+            owner: item.ownerId,
+            status: item.status,
+          }),
+          signal: controller.signal,
+        });
+      })
       .then(async (res) => {
+        if (!res) return;
         const data = (await res.json().catch(() => null)) as {
           message?: string;
           error?: string;
@@ -159,16 +183,16 @@ export function ItemDetailsDrawer({
         setNudgeError(message);
       })
       .finally(() => {
-        window.clearTimeout(timeoutId);
+        if (timeoutId !== undefined) window.clearTimeout(timeoutId);
         if (active) setNudgeLoading(false);
       });
 
     return () => {
       active = false;
-      window.clearTimeout(timeoutId);
+      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
       controller.abort();
     };
-  }, [item?.id, nudgeOpen, tone, nudgeReqSeq]);
+  }, [item?.id, nudgeOpen, tone, nudgeReqSeq, isGuest, getAuthToken]);
 
   useEffect(() => {
     if (!item) return;
@@ -674,14 +698,16 @@ export function ItemDetailsDrawer({
                   {nudgeError && !nudgeLoading && (
                     <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded bg-high-container border border-outline-variant text-[12px] text-on-high-container">
                       <span>{nudgeError}</span>
-                      <button
-                        type="button"
-                        onClick={() => setNudgeReqSeq((n) => n + 1)}
-                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-outline-variant bg-surface-card text-ink font-medium hover:bg-surface-subtle shrink-0"
-                      >
-                        <RefreshCw className="w-3 h-3" aria-hidden="true" />
-                        <span>Retry</span>
-                      </button>
+                      {!isGuest && (
+                        <button
+                          type="button"
+                          onClick={() => setNudgeReqSeq((n) => n + 1)}
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-outline-variant bg-surface-card text-ink font-medium hover:bg-surface-subtle shrink-0"
+                        >
+                          <RefreshCw className="w-3 h-3" aria-hidden="true" />
+                          <span>Retry</span>
+                        </button>
+                      )}
                     </div>
                   )}
 

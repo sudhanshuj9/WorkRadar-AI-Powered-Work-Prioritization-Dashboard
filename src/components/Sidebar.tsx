@@ -1,7 +1,25 @@
-import { LayoutDashboard, ListOrdered, Radar, Search, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import {
+  ChevronUp,
+  LayoutDashboard,
+  ListOrdered,
+  LogIn,
+  LogOut,
+  Radar,
+  Search,
+  X,
+} from 'lucide-react';
 import type { ActiveRoute } from '../types';
 import { APP_CONTEXT } from '../data/mockData';
+import { getInitials } from '../utils/authHelpers';
 import { Avatar } from './Avatar';
+
+export interface SidebarUser {
+  displayName: string;
+  email: string;
+  photoURL?: string | null;
+  isGuest: boolean;
+}
 
 interface SidebarProps {
   activeRoute: ActiveRoute;
@@ -9,6 +27,9 @@ interface SidebarProps {
   onNavigate: (route: ActiveRoute) => void;
   mobileOpen: boolean;
   onCloseMobile: () => void;
+  user: SidebarUser;
+  demoMode: boolean;
+  onSignOut: () => void;
 }
 
 export function Sidebar({
@@ -17,11 +38,45 @@ export function Sidebar({
   onNavigate,
   mobileOpen,
   onCloseMobile,
+  user,
+  demoMode,
+  onSignOut,
 }: SidebarProps) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [photoFailed, setPhotoFailed] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setPhotoFailed(false);
+  }, [user.photoURL]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const handleClickOutside = (event: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenuOpen(false);
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKey);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKey);
+    };
+  }, [menuOpen]);
+
   const handleNav = (route: ActiveRoute) => {
     onNavigate(route);
     onCloseMobile();
   };
+
+  const avatarInitials = user.isGuest
+    ? 'GU'
+    : getInitials(user.displayName || user.email);
+  const showPhoto = Boolean(!user.isGuest && user.photoURL && !photoFailed);
 
   const navContent = (
     <div className="h-full flex flex-col justify-between p-4 bg-surface-card border-r border-outline-variant w-56 shrink-0">
@@ -117,19 +172,94 @@ export function Sidebar({
         </nav>
       </div>
 
-      {/* Manager Profile Footer */}
-      <div className="flex flex-col gap-2 pt-4 border-t border-outline-variant">
-        <div className="flex items-center gap-2 px-2">
-          <Avatar initials={APP_CONTEXT.manager.initials} tone="primary" size="sm" />
-          <div className="flex flex-col min-w-0 leading-tight">
-            <span className="text-[12px] font-medium text-ink truncate">
-              {APP_CONTEXT.manager.name}
-            </span>
-            <span className="text-[12px] text-ink-muted truncate">
-              {APP_CONTEXT.manager.role}
-            </span>
+      {/* Account / Guest Profile Footer */}
+      <div className="relative pt-4 border-t border-outline-variant" ref={menuRef}>
+        {menuOpen && (
+          <div
+            role="menu"
+            aria-label="Account menu"
+            className="absolute left-0 right-0 bottom-14 z-30 rounded-lg bg-surface-card border border-outline-variant shadow-lg p-2 flex flex-col gap-1.5"
+          >
+            <div className="px-2 py-1.5 flex flex-col gap-1 border-b border-outline-variant">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[12px] font-semibold text-ink truncate">
+                  {user.isGuest ? 'Guest' : user.displayName}
+                </span>
+                {demoMode && (
+                  <span className="inline-flex items-center px-1.5 py-0.5 rounded-full bg-primary-container text-on-primary-container text-[10px] font-medium whitespace-nowrap shrink-0">
+                    Demo mode
+                  </span>
+                )}
+              </div>
+              <span className="text-[11px] text-ink-muted truncate">
+                {user.isGuest ? 'Rule-based AI fallback active' : user.email}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setMenuOpen(false);
+                onCloseMobile();
+                onSignOut();
+              }}
+              className="w-full px-2 py-1.5 rounded text-left text-[12px] font-medium text-ink hover:bg-surface-subtle flex items-center gap-2 transition-colors duration-150"
+            >
+              {user.isGuest ? (
+                <>
+                  <LogIn className="w-3.5 h-3.5 text-primary shrink-0" aria-hidden="true" />
+                  <span>Sign in with Google</span>
+                </>
+              ) : (
+                <>
+                  <LogOut className="w-3.5 h-3.5 text-ink-secondary shrink-0" aria-hidden="true" />
+                  <span>Sign out</span>
+                </>
+              )}
+            </button>
           </div>
-        </div>
+        )}
+
+        <button
+          type="button"
+          aria-haspopup="menu"
+          aria-expanded={menuOpen}
+          onClick={() => setMenuOpen((prev) => !prev)}
+          className="w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg hover:bg-surface-subtle transition-colors duration-150 text-left"
+        >
+          <div className="flex items-center gap-2 min-w-0">
+            {showPhoto ? (
+              <img
+                src={user.photoURL!}
+                alt={user.displayName}
+                referrerPolicy="no-referrer"
+                onError={() => setPhotoFailed(true)}
+                className="w-7 h-7 rounded-full object-cover shrink-0 border border-outline-variant"
+              />
+            ) : (
+              <Avatar
+                initials={avatarInitials}
+                tone={user.isGuest ? 'normal' : 'primary'}
+                size="sm"
+              />
+            )}
+            <div className="flex flex-col min-w-0 leading-tight">
+              <span className="text-[12px] font-medium text-ink truncate">
+                {user.isGuest ? 'Guest' : user.displayName}
+              </span>
+              <span className="text-[12px] text-ink-muted truncate">
+                {user.isGuest ? 'Demo guest' : 'Eng Manager'}
+              </span>
+            </div>
+          </div>
+          <ChevronUp
+            className={`w-3.5 h-3.5 text-ink-muted shrink-0 transition-transform duration-150 ${
+              menuOpen ? '' : 'rotate-180'
+            }`}
+            aria-hidden="true"
+          />
+        </button>
       </div>
     </div>
   );

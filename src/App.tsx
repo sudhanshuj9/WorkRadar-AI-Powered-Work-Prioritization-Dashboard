@@ -1,5 +1,18 @@
 import { useCallback, useEffect, useState } from 'react';
+import {
+  onAuthStateChanged,
+  signInWithPopup,
+  signOut,
+  type User,
+} from 'firebase/auth';
 import { AlertTriangle, CheckCircle2, RefreshCw, Undo2, X } from 'lucide-react';
+import { auth, googleProvider } from './firebase';
+import { DEMO_MODE } from './config/accessPolicy';
+import {
+  evaluateAccessPolicy,
+  mapAuthErrorMessage,
+  type FriendlyAuthError,
+} from './utils/authHelpers';
 import {
   INITIAL_ACTIVITIES,
   INITIAL_FEEDBACK_LOG,
@@ -30,12 +43,14 @@ import type {
   TeamMember,
   TeamMemberId,
 } from './types';
-import { Sidebar } from './components/Sidebar';
+import { Sidebar, type SidebarUser } from './components/Sidebar';
 import { TopHeader } from './components/TopHeader';
 import { DashboardView } from './components/DashboardView';
 import { PriorityFeedView } from './components/PriorityFeedView';
 import { SearchView } from './components/SearchView';
 import { ItemDetailsDrawer } from './components/ItemDetailsDrawer';
+import { SignInScreen } from './components/SignInScreen';
+import { AccessRestrictedScreen } from './components/AccessRestrictedScreen';
 
 interface WorkspacePayload {
   team: TeamMember[];
@@ -57,6 +72,12 @@ interface ToastState {
 }
 
 export default function App() {
+  const [authReady, setAuthReady] = useState(false);
+  const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
+  const [isGuest, setIsGuest] = useState(false);
+  const [signingIn, setSigningIn] = useState(false);
+  const [authError, setAuthError] = useState<FriendlyAuthError | null>(null);
+
   const [route, setRoute] = useState<ActiveRoute>('dashboard');
   const [feedTab, setFeedTab] = useState<FeedTab>('all');
   const [selectedMemberId, setSelectedMemberId] = useState<TeamMemberId | null>(null);
@@ -83,6 +104,95 @@ export default function App() {
   const [feedbackLog, setFeedbackLog] = useState<FeedbackLogEntry[]>(INITIAL_FEEDBACK_LOG);
   const [workspaceLoaded, setWorkspaceLoaded] = useState(false);
 
+  const accessDecision = firebaseUser
+    ? evaluateAccessPolicy({
+        email: firebaseUser.email,
+        emailVerified: firebaseUser.emailVerified,
+      })
+    : null;
+  const canAccessDashboard = Boolean(
+    isGuest || (firebaseUser && accessDecision?.allowed)
+  );
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      setFirebaseUser(user);
+      if (user) {
+        setIsGuest(false);
+        setAuthError(null);
+      }
+      setAuthReady(true);
+    });
+    return () => unsubscribe();
+  }, []);
+
+  const resetLocalState = useCallback(() => {
+    const resetItems = sortByPriority(INITIAL_WORK_ITEMS.map(scoreWorkItem));
+    setItems(resetItems);
+    setTeam(INITIAL_TEAM);
+    setActivities(INITIAL_ACTIVITIES);
+    setFeedbackLog(INITIAL_FEEDBACK_LOG);
+    setSelectedMemberId(null);
+    setFeedTab('all');
+    setOpenItemId(null);
+    setRoute('dashboard');
+    setDemoEmptyFeed(false);
+    setDemoAiFailure(false);
+    setBriefLines(null);
+    setBriefError(null);
+    setBriefSourceLabel('Rule-based fallback');
+    setBriefCached(false);
+    setBriefLoading(false);
+    setRetryingAi(false);
+    setToast(null);
+    setMobileMenuOpen(false);
+    return resetItems;
+  }, []);
+
+  const handleGoogleSignIn = useCallback(async () => {
+    setAuthError(null);
+    setSigningIn(true);
+    try {
+      await signInWithPopup(auth, googleProvider);
+      setIsGuest(false);
+    } catch (err) {
+      setAuthError(mapAuthErrorMessage(err));
+    } finally {
+      setSigningIn(false);
+    }
+  }, []);
+
+  const handleSignOut = useCallback(async () => {
+    const hadUser = Boolean(firebaseUser);
+    if (hadUser) {
+      try {
+        await signOut(auth);
+      } catch {
+        // Proceed with local reset even if remote sign-out throws
+      }
+    }
+    if (hadUser) {
+      try {
+        await fetch('/api/reset', { method: 'POST' });
+      } catch {
+        // Local reset still clears demo state
+      }
+    }
+    resetLocalState();
+    setWorkspaceLoaded(false);
+    setIsGuest(false);
+    setAuthError(null);
+  }, [firebaseUser, resetLocalState]);
+
+  const getAuthToken = useCallback(async (): Promise<string | null> => {
+    if (!firebaseUser) return null;
+    try {
+      return await firebaseUser.getIdToken();
+    } catch {
+      return null;
+    }
+  }, [firebaseUser]);
+
   const captureSnapshot = useCallback(
     () => ({
       team: team.map((m) => ({ ...m })),
@@ -99,8 +209,9 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [toast]);
 
-  // Hydrate from Node server in-memory workspace state
+  // Hydrate from Node server in-memory workspace state once allowed to view dashboard
   useEffect(() => {
+    if (!canAccessDashboard) return;
     let active = true;
     fetch('/api/workspace')
       .then((res) => (res.ok ? res.json() : null))
@@ -120,12 +231,23 @@ export default function App() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [canAccessDashboard]);
 
   const briefStatusKey = buildBriefCacheKey(items);
 
   const fetchBrief = useCallback(
     async (targetItems: ScoredWorkItem[], signal?: AbortSignal) => {
+      if (isGuest || !firebaseUser) {
+        if (!signal?.aborted) {
+          setBriefLines(buildFallbackBriefLines(targetItems));
+          setBriefSourceLabel('Rule-based fallback');
+          setBriefCached(false);
+          setBriefError(null);
+          setBriefLoading(false);
+        }
+        return false;
+      }
+
       const payloadItems = targetItems
         .map((item) => {
           const numId = numericIdFromItemId(item.id);
@@ -140,15 +262,23 @@ export default function App() {
         .filter((entry): entry is NonNullable<typeof entry> => entry !== null);
 
       const controller = new AbortController();
-      const timeoutId = window.setTimeout(() => controller.abort(), 8000);
+      let timeoutId: number | undefined;
       const onExternalAbort = () => controller.abort();
       signal?.addEventListener('abort', onExternalAbort);
 
       setBriefLoading(true);
       try {
+        // Retrieve ID token before starting the 8s AI request timeout budget
+        const token = await firebaseUser.getIdToken();
+        if (signal?.aborted) return false;
+        timeoutId = window.setTimeout(() => controller.abort(), 8000);
+
         const res = await fetch('/api/brief', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
           body: JSON.stringify({ items: payloadItems }),
           signal: controller.signal,
         });
@@ -187,23 +317,23 @@ export default function App() {
         setBriefError(message);
         return false;
       } finally {
-        window.clearTimeout(timeoutId);
+        if (timeoutId !== undefined) window.clearTimeout(timeoutId);
         signal?.removeEventListener('abort', onExternalAbort);
         if (!signal?.aborted) {
           setBriefLoading(false);
         }
       }
     },
-    []
+    [firebaseUser, isGuest]
   );
 
   // Fetch AI brief after hydration and whenever any item status changes
   useEffect(() => {
-    if (!workspaceLoaded || demoAiFailure) return;
+    if (!canAccessDashboard || !workspaceLoaded || demoAiFailure) return;
     const controller = new AbortController();
     void fetchBrief(items, controller.signal);
     return () => controller.abort();
-  }, [workspaceLoaded, briefStatusKey, demoAiFailure, fetchBrief]);
+  }, [canAccessDashboard, workspaceLoaded, briefStatusKey, demoAiFailure, fetchBrief]);
 
   // Global Cmd/Ctrl+K shortcut to jump to Search
   useEffect(() => {
@@ -558,6 +688,61 @@ export default function App() {
     void fetchBrief(resetItems);
   };
 
+  if (!authReady) {
+    return (
+      <div
+        role="status"
+        aria-live="polite"
+        className="min-h-screen bg-surface flex items-center justify-center p-6"
+      >
+        <div className="flex items-center gap-2.5 text-[13px] font-medium text-ink-secondary">
+          <span
+            aria-hidden="true"
+            className="w-4 h-4 rounded-full border-2 border-outline-variant border-t-primary animate-spin"
+          />
+          <span>Loading WorkRadar...</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (!firebaseUser && !isGuest) {
+    return (
+      <SignInScreen
+        signingIn={signingIn}
+        error={authError}
+        onSignIn={handleGoogleSignIn}
+        onExploreGuest={() => {
+          setAuthError(null);
+          setIsGuest(true);
+        }}
+      />
+    );
+  }
+
+  if (firebaseUser && accessDecision && !accessDecision.allowed) {
+    return (
+      <AccessRestrictedScreen
+        email={firebaseUser.email ?? 'Signed-in account'}
+        onSignOut={handleSignOut}
+      />
+    );
+  }
+
+  const sidebarUser: SidebarUser = isGuest || !firebaseUser
+    ? {
+        displayName: 'Guest',
+        email: 'Exploring demo without signing in',
+        photoURL: null,
+        isGuest: true,
+      }
+    : {
+        displayName: firebaseUser.displayName ?? firebaseUser.email ?? 'Eng Manager',
+        email: firebaseUser.email ?? '',
+        photoURL: firebaseUser.photoURL,
+        isGuest: false,
+      };
+
   const aiSummaryUnavailable =
     demoAiFailure || (!briefLoading && briefError !== null && briefSourceLabel === 'Rule-based fallback');
   const feedItems = demoEmptyFeed ? [] : items;
@@ -575,6 +760,9 @@ export default function App() {
         }}
         mobileOpen={mobileMenuOpen}
         onCloseMobile={() => setMobileMenuOpen(false)}
+        user={sidebarUser}
+        demoMode={DEMO_MODE}
+        onSignOut={handleSignOut}
       />
 
       <div className="flex-1 flex flex-col min-w-0">
@@ -672,6 +860,8 @@ export default function App() {
         item={openItem}
         team={team}
         feedbackLog={feedbackLog}
+        isGuest={isGuest || !firebaseUser}
+        getAuthToken={firebaseUser ? getAuthToken : null}
         onClose={() => setOpenItemId(null)}
         onAssign={handleAssign}
         onSetStatus={handleSetStatus}

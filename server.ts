@@ -39,6 +39,11 @@ import {
   getServerGeminiClient,
   runWithTimeout,
 } from './src/server/geminiClient';
+import { adminAuth } from './src/server/firebaseAuth';
+import {
+  evaluateAccessPolicy,
+  extractBearerToken,
+} from './src/utils/authHelpers';
 import type {
   ActivityEntry,
   FeedbackLogEntry,
@@ -192,8 +197,43 @@ async function createServer() {
     return new Map(team.map((m) => [m.id, m.name]));
   }
 
-  function getVisitorKey(req: express.Request): string {
-    return req.ip || req.socket.remoteAddress || 'unknown';
+  async function requireAuthorizedUser(
+    req: express.Request,
+    res: express.Response
+  ): Promise<{ uid: string; email?: string } | null> {
+    const token = extractBearerToken(req.headers.authorization);
+    if (!token) {
+      res.status(401).json({
+        label: 'Rule-based fallback',
+        error: 'Sign in to use AI features. Showing rule-based fallback.',
+      });
+      return null;
+    }
+
+    let decoded: { uid: string; email?: string; email_verified?: boolean };
+    try {
+      decoded = await adminAuth.verifyIdToken(token);
+    } catch {
+      res.status(401).json({
+        label: 'Rule-based fallback',
+        error: 'Your session expired. Showing rule-based fallback.',
+      });
+      return null;
+    }
+
+    const decision = evaluateAccessPolicy({
+      email: decoded.email,
+      emailVerified: decoded.email_verified,
+    });
+    if (!decision.allowed) {
+      res.status(403).json({
+        label: 'Rule-based fallback',
+        error: 'Access restricted. Showing rule-based fallback.',
+      });
+      return null;
+    }
+
+    return { uid: decoded.uid, email: decoded.email };
   }
 
   function getSafeAiErrorResponse(err: unknown): { status: number; error: string } {
@@ -209,14 +249,17 @@ async function createServer() {
         error: 'AI service is not configured on the server. Showing rule-based fallback.',
       };
     }
+    const errObj = err as { status?: unknown; statusCode?: unknown; name?: unknown } | null;
     const statusCode =
-      typeof (err as { status?: unknown })?.status === 'number'
-        ? (err as { status: number }).status
-        : 0;
-    if (statusCode === 429) {
+      typeof errObj?.status === 'number'
+        ? errObj.status
+        : typeof errObj?.statusCode === 'number'
+          ? errObj.statusCode
+          : 0;
+    if (statusCode === 429 || errObj?.name === 'RateLimitError') {
       return {
         status: 429,
-        error: 'AI quota limit reached. Showing rule-based fallback.',
+        error: 'AI daily quota limit reached. Showing rule-based fallback.',
       };
     }
     return {
@@ -238,6 +281,9 @@ async function createServer() {
   });
 
   app.post('/api/brief', async (req, res) => {
+    const authUser = await requireAuthorizedUser(req, res);
+    if (!authUser) return;
+
     const validation = validateBriefRequestBody(req.body);
     if (!validation.ok) {
       res.status(400).json({ error: validation.error });
@@ -255,7 +301,7 @@ async function createServer() {
       return;
     }
 
-    const limit = briefLimiter.check(getVisitorKey(req));
+    const limit = briefLimiter.check(authUser.uid);
     if (!limit.allowed) {
       res.set('Retry-After', String(limit.retryAfterSeconds));
       res.status(429).json({
@@ -280,44 +326,51 @@ async function createServer() {
     try {
       const ai = getServerGeminiClient();
       const interaction = await runWithTimeout(
-        () =>
-          ai.interactions.create({
-            model: GEMINI_MODEL,
-            system_instruction:
-              'You write crisp engineering standup briefs for an engineering manager. Output strictly valid JSON matching the schema: exactly 3 short single-line bullet strings, each citing one or more numeric item IDs (1-5) in sourceIds. Use only the provided facts.',
-            input: serverPrompt,
-            generation_config: {
-              thinking_level: 'low',
-            },
-            response_format: {
-              type: 'text',
-              mime_type: 'application/json',
-              schema: {
-                type: 'object',
-                properties: {
-                  lines: {
-                    type: 'array',
-                    minItems: 3,
-                    maxItems: 3,
-                    items: {
-                      type: 'object',
-                      properties: {
-                        text: { type: 'string' },
-                        sourceIds: {
-                          type: 'array',
-                          minItems: 1,
-                          items: { type: 'integer', minimum: 1, maximum: 5 },
+        (signal) =>
+          ai.interactions.create(
+            {
+              model: GEMINI_MODEL,
+              system_instruction:
+                'You write crisp engineering standup briefs for an engineering manager. Output strictly valid JSON matching the schema: exactly 3 short single-line bullet strings, each citing one or more numeric item IDs (1-5) in sourceIds. Use only the provided facts.',
+              input: serverPrompt,
+              generation_config: {
+                thinking_level: 'low',
+              },
+              response_format: {
+                type: 'text',
+                mime_type: 'application/json',
+                schema: {
+                  type: 'object',
+                  properties: {
+                    lines: {
+                      type: 'array',
+                      minItems: 3,
+                      maxItems: 3,
+                      items: {
+                        type: 'object',
+                        properties: {
+                          text: { type: 'string' },
+                          sourceIds: {
+                            type: 'array',
+                            minItems: 1,
+                            items: { type: 'integer', minimum: 1, maximum: 5 },
+                          },
                         },
+                        required: ['text', 'sourceIds'],
                       },
-                      required: ['text', 'sourceIds'],
                     },
                   },
+                  required: ['lines'],
                 },
-                required: ['lines'],
               },
+              store: false,
             },
-            store: false,
-          }),
+            {
+              retries: { strategy: 'none' },
+              timeout_ms: GEMINI_TIMEOUT_MS,
+              fetch_options: { signal },
+            }
+          ),
         GEMINI_TIMEOUT_MS
       );
 
@@ -372,13 +425,16 @@ async function createServer() {
   });
 
   app.post('/api/nudge', async (req, res) => {
+    const authUser = await requireAuthorizedUser(req, res);
+    if (!authUser) return;
+
     const validation = validateNudgeRequestBody(req.body);
     if (!validation.ok) {
       res.status(400).json({ error: validation.error });
       return;
     }
 
-    const limit = nudgeLimiter.check(getVisitorKey(req));
+    const limit = nudgeLimiter.check(authUser.uid);
     if (!limit.allowed) {
       res.set('Retry-After', String(limit.retryAfterSeconds));
       res.status(429).json({
@@ -406,17 +462,24 @@ async function createServer() {
     try {
       const ai = getServerGeminiClient();
       const interaction = await runWithTimeout(
-        () =>
-          ai.interactions.create({
-            model: GEMINI_MODEL,
-            system_instruction:
-              'You draft concise, respectful Slack messages from an engineering manager to a teammate. Stay strictly under 60 words, write plain text without surrounding quotes, use only the provided facts, and explicitly mention the ticket ID or PR number.',
-            input: serverPrompt,
-            generation_config: {
-              thinking_level: 'low',
+        (signal) =>
+          ai.interactions.create(
+            {
+              model: GEMINI_MODEL,
+              system_instruction:
+                'You draft concise, respectful Slack messages from an engineering manager to a teammate. Stay strictly under 60 words, write plain text without surrounding quotes, use only the provided facts, and explicitly mention the ticket ID or PR number.',
+              input: serverPrompt,
+              generation_config: {
+                thinking_level: 'low',
+              },
+              store: false,
             },
-            store: false,
-          }),
+            {
+              retries: { strategy: 'none' },
+              timeout_ms: GEMINI_TIMEOUT_MS,
+              fetch_options: { signal },
+            }
+          ),
         GEMINI_TIMEOUT_MS
       );
 
